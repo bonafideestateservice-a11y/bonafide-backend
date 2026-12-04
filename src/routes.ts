@@ -8,11 +8,21 @@ import adminDashboardRoutes from "./api/admin/dashboard";
 import adminVerificationRoutes from "./api/admin/verification";
 import authRoutes from "./api/auth";
 import webhookRoutes from "./api/webhooks";
+import { prismaClient } from "./utils/prisma";
+import { logger } from "./utils/logger";
 
 const router = Router();
 
-const healthCheckHandler = (_req: Request, res: Response) => {
-  res.status(200).json({ status: "ok", data: { uptime: process.uptime() } });
+const healthCheckHandler = async (_req: Request, res: Response) => {
+  const uptime = process.uptime();
+
+  try {
+    await prismaClient.$queryRaw`SELECT 1`;
+    res.status(200).json({ status: "ok", data: { uptime, database: "connected" } });
+  } catch (error) {
+    logger.error(`Healthcheck database query failed: ${error}`);
+    res.status(503).json({ status: "error", data: { uptime, database: "unavailable" } });
+  }
 };
 
 router.get("/healthcheck", healthCheckHandler);
