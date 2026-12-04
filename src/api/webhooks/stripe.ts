@@ -19,6 +19,7 @@ import {
 } from "../services/database/verification-lifecycle";
 import {
   activateMonitoringForPaidTransaction,
+  createPaidSubscriptionPeriod,
   createMonitoringRenewalSnapshot,
 } from "../services/database/pricing";
 
@@ -85,22 +86,28 @@ const renewalSnapshot = (
   currency: string,
 ) => {
   if (
-    !subscription.monitoringPlanId ||
+    (!subscription.monitoringPlanId && !subscription.legacyVerificationPlanId) ||
     !subscription.interval ||
     !subscription.planVersion ||
     !subscription.intervalCount ||
     !subscription.priceUsdCents ||
     !subscription.checksPerPeriod ||
-    !subscription.reportsPerPeriod ||
-    !subscription.providerPriceVersionId ||
-    !subscription.consentAt
+    !subscription.reportsPerPeriod
   ) {
     throw new Error(`Stripe monitoring terms are incomplete subscriptionId=${subscription.id}`);
   }
+  if (
+    subscription.monitoringPlanId &&
+    (!subscription.providerPriceVersionId || !subscription.consentAt)
+  ) {
+    throw new Error(`Stripe monitoring terms are incomplete subscriptionId=${subscription.id}`);
+  }
+
   return createMonitoringRenewalSnapshot({
     provider: PaymentProvider.STRIPE,
     currency,
     planId: subscription.monitoringPlanId,
+    legacyVerificationPlanId: subscription.legacyVerificationPlanId,
     planCode: subscription.interval,
     planVersion: subscription.planVersion,
     intervalCount: subscription.intervalCount,
@@ -497,13 +504,9 @@ const recordRenewalPayment = async (invoice: Stripe.Invoice) => {
       },
     });
     await markRequestPaid(prismaClient, transaction.verificationRequestId);
-    await activateMonitoringForPaidTransaction({
-      transactionId: transaction.id,
-      provider: PaymentProvider.STRIPE,
-      providerSubscriptionId: subscriptionId,
-      customerCode: monitoringSubscription.customerCode ?? undefined,
-      emailToken: monitoringSubscription.emailToken ?? undefined,
-      startedAt: periodStart,
+    await createPaidSubscriptionPeriod({
+      monitoringSubscriptionId: monitoringSubscription.id,
+      paidTransactionId: transaction.id,
       periodStart,
       periodEnd,
     });

@@ -119,7 +119,8 @@ export interface ActivatePaidMonitoringData {
 export interface MonitoringRenewalSnapshotData {
   provider: PaymentProvider;
   currency: string;
-  planId: string;
+  planId: string | null;
+  legacyVerificationPlanId?: string | null;
   planCode: MonitoringInterval;
   planVersion: number;
   intervalCount: number;
@@ -127,8 +128,8 @@ export interface MonitoringRenewalSnapshotData {
   amountMinor: number;
   checksPerPeriod: number;
   reportsPerPeriod: number;
-  providerPriceVersionId: string;
-  consentAt: Date;
+  providerPriceVersionId?: string | null;
+  consentAt?: Date | null;
 }
 
 export const createMonitoringRenewalSnapshot = (data: MonitoringRenewalSnapshotData) => ({
@@ -146,6 +147,7 @@ export const createMonitoringRenewalSnapshot = (data: MonitoringRenewalSnapshotD
   },
   monitoring: {
     planId: data.planId,
+    legacyVerificationPlanId: data.legacyVerificationPlanId ?? null,
     planCode: data.planCode,
     planVersion: data.planVersion,
     intervalCount: data.intervalCount,
@@ -153,8 +155,8 @@ export const createMonitoringRenewalSnapshot = (data: MonitoringRenewalSnapshotD
     amountMinor: data.amountMinor,
     checksPerPeriod: data.checksPerPeriod,
     reportsPerPeriod: data.reportsPerPeriod,
-    providerPriceVersionId: data.providerPriceVersionId,
-    consentAt: data.consentAt.toISOString(),
+    providerPriceVersionId: data.providerPriceVersionId ?? null,
+    consentAt: data.consentAt?.toISOString() ?? null,
   },
   total: { usdCents: data.amountUsdCents, amountMinor: data.amountMinor },
   fx: null,

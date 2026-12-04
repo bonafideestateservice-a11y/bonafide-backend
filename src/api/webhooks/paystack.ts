@@ -14,7 +14,10 @@ import {
 } from "../services/database/property-request";
 import { logger } from "../../utils/logger";
 import { paymentPages, withQuery } from "../../utils/payment-pages";
-import { createPaystackSubscription, verifyPaystackTransaction } from "../../libs/paystack/paystack";
+import {
+  createPaystackSubscription,
+  verifyPaystackTransaction,
+} from "../../libs/paystack/paystack";
 import { prismaClient } from "../../utils/prisma";
 import { appEvents, AppEventTypes } from "../../events";
 import {
@@ -27,6 +30,7 @@ import {
 } from "../services/database/verification-lifecycle";
 import {
   activateMonitoringForPaidTransaction,
+  createPaidSubscriptionPeriod,
   createMonitoringRenewalSnapshot,
 } from "../services/database/pricing";
 
@@ -145,24 +149,32 @@ const findMonitoringSubscriptionForCharge = async (event: PaystackEvent) => {
 
 const renewalSnapshot = (subscription: MonitoringSubscription, amountMinor: number) => {
   if (
-    !subscription.monitoringPlanId ||
+    (!subscription.monitoringPlanId && !subscription.legacyVerificationPlanId) ||
     !subscription.interval ||
     !subscription.planVersion ||
     !subscription.intervalCount ||
     !subscription.priceUsdCents ||
     !subscription.checksPerPeriod ||
-    !subscription.reportsPerPeriod ||
-    !subscription.providerPriceVersionId ||
-    !subscription.consentAt
+    !subscription.reportsPerPeriod
   ) {
     throw new Error(
       `Paystack monitoring terms are incomplete subscriptionId=${subscription.providerSubscriptionId}`,
     );
   }
+  if (
+    subscription.monitoringPlanId &&
+    (!subscription.providerPriceVersionId || !subscription.consentAt)
+  ) {
+    throw new Error(
+      `Paystack monitoring terms are incomplete subscriptionId=${subscription.providerSubscriptionId}`,
+    );
+  }
+
   return createMonitoringRenewalSnapshot({
     provider: PaymentProvider.PAYSTACK,
     currency: "NGN",
     planId: subscription.monitoringPlanId,
+    legacyVerificationPlanId: subscription.legacyVerificationPlanId,
     planCode: subscription.interval,
     planVersion: subscription.planVersion,
     intervalCount: subscription.intervalCount,
@@ -399,13 +411,9 @@ const handleChargeSuccess = async (event: PaystackEvent) => {
   });
 
   if (monitoringSubscription && period) {
-    await activateMonitoringForPaidTransaction({
-      transactionId: transaction.id,
-      provider: PaymentProvider.PAYSTACK,
-      providerSubscriptionId: monitoringSubscription.providerSubscriptionId ?? "",
-      customerCode: monitoringSubscription.customerCode ?? undefined,
-      emailToken: monitoringSubscription.emailToken ?? undefined,
-      startedAt: period.periodStart,
+    await createPaidSubscriptionPeriod({
+      monitoringSubscriptionId: monitoringSubscription.id,
+      paidTransactionId: transaction.id,
       periodStart: period.periodStart,
       periodEnd: period.periodEnd,
     });

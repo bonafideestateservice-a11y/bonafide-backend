@@ -7,7 +7,12 @@ const prismaMock = {
     create: jest.fn(),
     upsert: jest.fn(),
   },
-  monitoringSubscription: { findUnique: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
+  monitoringSubscription: {
+    findUnique: jest.fn(),
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+    updateMany: jest.fn(),
+  },
   providerPriceVersion: { findFirst: jest.fn() },
   paystackSubscription: {
     findUnique: jest.fn(),
@@ -28,12 +33,14 @@ const lifecycle = {
   recordFailedRenewal: jest.fn(),
 };
 const mockActivateMonitoring = jest.fn();
+const mockCreatePaidSubscriptionPeriod = jest.fn();
 const mockCreateRenewalSnapshot = jest.fn(() => ({ version: 1 }));
 
 jest.mock("../../../../utils/prisma", () => ({ prismaClient: prismaMock }));
 jest.mock("../../../../api/services/database/verification-lifecycle", () => lifecycle);
 jest.mock("../../../../api/services/database/pricing", () => ({
   activateMonitoringForPaidTransaction: mockActivateMonitoring,
+  createPaidSubscriptionPeriod: mockCreatePaidSubscriptionPeriod,
   createMonitoringRenewalSnapshot: mockCreateRenewalSnapshot,
 }));
 jest.mock("../../../../events", () => ({
@@ -210,7 +217,7 @@ describe("paystackWebhook (unit)", () => {
       expect(lifecycle.markRequestPaid).toHaveBeenCalledWith(tx, "vr-near");
     });
 
-    it("creates a monitoring renewal transaction and activates its paid period", async () => {
+    it("creates a monitoring renewal transaction and records its paid period", async () => {
       const monitoringSubscription = {
         id: "monitoring-sub-1",
         verificationRequestId: "vr-1",
@@ -257,14 +264,72 @@ describe("paystackWebhook (unit)", () => {
           }),
         }),
       );
-      expect(mockActivateMonitoring).toHaveBeenCalledWith(
+      expect(mockCreatePaidSubscriptionPeriod).toHaveBeenCalledWith({
+        monitoringSubscriptionId: "monitoring-sub-1",
+        paidTransactionId: "renewal-1",
+        periodStart: monitoringSubscription.currentPeriodEnd,
+        periodEnd: new Date("2026-12-01T00:00:00Z"),
+      });
+      expect(mockActivateMonitoring).not.toHaveBeenCalled();
+      expect(prismaMock.webhookEvent.update).toHaveBeenCalledWith({
+        where: { eventId: expect.any(String) },
+        data: { processed: true },
+      });
+    });
+
+    it("records a renewal for a legacy monitoring subscription", async () => {
+      const monitoringSubscription = {
+        id: "legacy-monitoring-sub",
+        verificationRequestId: "vr-legacy",
+        providerSubscriptionId: "SUB_legacy",
+        providerPriceVersionId: null,
+        customerCode: "CUS_legacy",
+        emailToken: null,
+        monitoringPlanId: null,
+        legacyVerificationPlanId: "legacy-plan",
+        interval: "MONTHLY",
+        intervalCount: 1,
+        planVersion: 1,
+        priceUsdCents: 3500,
+        checksPerPeriod: 1,
+        reportsPerPeriod: 1,
+        consentAt: null,
+        currentPeriodEnd: new Date("2026-11-01T00:00:00Z"),
+      };
+      prismaMock.monitoringSubscription.findUnique.mockResolvedValue(monitoringSubscription);
+      prismaMock.transaction.upsert.mockImplementation(async ({ create }) => ({
+        id: "legacy-renewal",
+        ...create,
+      }));
+
+      const res = await run({
+        event: "charge.success",
+        data: {
+          reference: "ref-legacy",
+          amount: 350000,
+          currency: "NGN",
+          paid_at: "2026-11-01T00:00:00Z",
+          next_payment_date: "2026-12-01T00:00:00Z",
+          subscription_code: "SUB_legacy",
+        },
+      });
+
+      expect(res.sendStatus).toHaveBeenCalledWith(200);
+      expect(mockCreateRenewalSnapshot).toHaveBeenCalledWith(
         expect.objectContaining({
-          transactionId: "renewal-1",
-          providerSubscriptionId: "SUB_monitoring",
-          periodStart: monitoringSubscription.currentPeriodEnd,
-          periodEnd: new Date("2026-12-01T00:00:00Z"),
+          planId: null,
+          legacyVerificationPlanId: "legacy-plan",
+          providerPriceVersionId: null,
+          consentAt: null,
         }),
       );
+      expect(mockCreatePaidSubscriptionPeriod).toHaveBeenCalledWith({
+        monitoringSubscriptionId: "legacy-monitoring-sub",
+        paidTransactionId: "legacy-renewal",
+        periodStart: monitoringSubscription.currentPeriodEnd,
+        periodEnd: new Date("2026-12-01T00:00:00Z"),
+      });
+      expect(mockActivateMonitoring).not.toHaveBeenCalled();
     });
 
     it("matches an anonymous monitoring charge to the closest period before status priority", async () => {
@@ -284,6 +349,7 @@ describe("paystackWebhook (unit)", () => {
       prismaMock.monitoringSubscription.findMany.mockResolvedValue([
         {
           ...monitoringTerms,
+          id: "monitoring-active",
           verificationRequestId: "vr-active",
           providerSubscriptionId: "SUB_active",
           currentPeriodEnd: new Date("2026-11-28T00:00:00Z"),
@@ -291,6 +357,7 @@ describe("paystackWebhook (unit)", () => {
         },
         {
           ...monitoringTerms,
+          id: "monitoring-nearest",
           verificationRequestId: "vr-nearest",
           providerSubscriptionId: "SUB_nearest",
           currentPeriodEnd: new Date("2026-11-20T00:00:00Z"),
@@ -320,9 +387,13 @@ describe("paystackWebhook (unit)", () => {
           create: expect.objectContaining({ verificationRequestId: "vr-nearest" }),
         }),
       );
-      expect(mockActivateMonitoring).toHaveBeenCalledWith(
-        expect.objectContaining({ providerSubscriptionId: "SUB_nearest" }),
+      expect(mockCreatePaidSubscriptionPeriod).toHaveBeenCalledWith(
+        expect.objectContaining({
+          monitoringSubscriptionId: "monitoring-nearest",
+          paidTransactionId: "renewal-closest",
+        }),
       );
+      expect(mockActivateMonitoring).not.toHaveBeenCalled();
     });
   });
 

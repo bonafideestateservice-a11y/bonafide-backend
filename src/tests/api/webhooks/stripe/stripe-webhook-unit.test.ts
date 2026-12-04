@@ -17,6 +17,7 @@ const lifecycle = {
   recordFailedRenewal: jest.fn(),
 };
 const mockActivateMonitoring = jest.fn();
+const mockCreatePaidSubscriptionPeriod = jest.fn();
 const mockCreateRenewalSnapshot = jest.fn(() => ({ version: 1 }));
 
 jest.mock("../../../../libs/stripe", () => ({
@@ -29,6 +30,7 @@ jest.mock("../../../../utils/prisma", () => ({ prismaClient: prismaMock }));
 jest.mock("../../../../api/services/database/verification-lifecycle", () => lifecycle);
 jest.mock("../../../../api/services/database/pricing", () => ({
   activateMonitoringForPaidTransaction: mockActivateMonitoring,
+  createPaidSubscriptionPeriod: mockCreatePaidSubscriptionPeriod,
   createMonitoringRenewalSnapshot: mockCreateRenewalSnapshot,
 }));
 jest.mock("../../../../events", () => ({
@@ -245,14 +247,80 @@ describe("stripeWebhook (unit)", () => {
         }),
       }),
     );
-    expect(mockActivateMonitoring).toHaveBeenCalledWith(
+    expect(mockCreatePaidSubscriptionPeriod).toHaveBeenCalledWith(
       expect.objectContaining({
-        transactionId: "renewal-1",
-        providerSubscriptionId: "sub_monitoring",
+        monitoringSubscriptionId: "monitoring-sub-1",
+        paidTransactionId: "renewal-1",
         periodStart: new Date(100_000),
         periodEnd: new Date(200_000),
       }),
     );
+    expect(mockActivateMonitoring).not.toHaveBeenCalled();
+  });
+
+  it("records a renewal for a legacy monitoring subscription", async () => {
+    prismaMock.monitoringSubscription.findUnique.mockResolvedValue({
+      id: "legacy-monitoring-sub",
+      verificationRequestId: "vr-legacy",
+      providerSubscriptionId: "sub_legacy",
+      monitoringPlanId: null,
+      legacyVerificationPlanId: "legacy-plan",
+      providerPriceVersionId: null,
+      interval: "MONTHLY",
+      intervalCount: 1,
+      planVersion: 1,
+      priceUsdCents: 3500,
+      checksPerPeriod: 1,
+      reportsPerPeriod: 1,
+      consentAt: null,
+      currentPeriodEnd: new Date("2026-11-22T00:31:36Z"),
+    });
+    prismaMock.transaction.findUnique.mockResolvedValue(null);
+    prismaMock.transaction.upsert.mockResolvedValue({
+      id: "legacy-renewal",
+      verificationRequestId: "vr-legacy",
+    });
+
+    const res = await run("invoice.paid", {
+      id: "in_legacy",
+      subscription: "sub_legacy",
+      billing_reason: "subscription_cycle",
+      amount_paid: 3500,
+      currency: "usd",
+      created: 1,
+      lines: { data: [{ period: { start: 200, end: 300 } }] },
+    });
+
+    expect(res.json).toHaveBeenCalledWith({ received: true });
+    expect(mockCreateRenewalSnapshot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        planId: null,
+        legacyVerificationPlanId: "legacy-plan",
+        providerPriceVersionId: null,
+        consentAt: null,
+      }),
+    );
+    expect(prismaMock.transaction.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { providerRef: "in_legacy" },
+        create: expect.objectContaining({
+          verificationRequestId: "vr-legacy",
+          purpose: "RENEWAL",
+          status: "SUCCESS",
+        }),
+      }),
+    );
+    expect(mockCreatePaidSubscriptionPeriod).toHaveBeenCalledWith({
+      monitoringSubscriptionId: "legacy-monitoring-sub",
+      paidTransactionId: "legacy-renewal",
+      periodStart: new Date(200_000),
+      periodEnd: new Date(300_000),
+    });
+    expect(mockActivateMonitoring).not.toHaveBeenCalled();
+    expect(prismaMock.webhookEvent.update).toHaveBeenCalledWith({
+      where: { eventId: "evt_1" },
+      data: { processed: true },
+    });
   });
 
   it("retries subscription updates that arrive before the initial payment settles", async () => {
