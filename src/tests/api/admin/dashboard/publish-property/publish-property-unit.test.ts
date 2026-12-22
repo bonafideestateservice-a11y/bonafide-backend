@@ -32,12 +32,42 @@ describe("publishPropertyHandler (unit)", () => {
     });
   });
 
-  it.each([[{}], [{ isPublished: "true" }]])("returns 400 for body %j", async (body) => {
-    const { next } = await callHandler(publishPropertyHandler, { params: { id: "p1" }, body });
+  it.each([true, false])("accepts the frontend's published field (%s)", async (published) => {
+    mockedPublish.mockResolvedValue({
+      id: "p1",
+      isPublished: published,
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
 
-    expect(errorStatus(next)).toBe(400);
-    expect(mockedPublish).not.toHaveBeenCalled();
+    const { res } = await callHandler(publishPropertyHandler, {
+      params: { id: "p1" },
+      body: { published },
+    });
+
+    expect(mockedPublish).toHaveBeenCalledWith("p1", published);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ isPublished: published }));
   });
+
+  it("uses isPublished when both fields are sent", async () => {
+    mockedPublish.mockResolvedValue({ id: "p1", isPublished: false, updatedAt: new Date() });
+
+    await callHandler(publishPropertyHandler, {
+      params: { id: "p1" },
+      body: { isPublished: false, published: true },
+    });
+
+    expect(mockedPublish).toHaveBeenCalledWith("p1", false);
+  });
+
+  it.each([[{}], [{ isPublished: "true" }], [{ published: "true" }]])(
+    "returns 400 for body %j",
+    async (body) => {
+      const { next } = await callHandler(publishPropertyHandler, { params: { id: "p1" }, body });
+
+      expect(errorStatus(next)).toBe(400);
+      expect(mockedPublish).not.toHaveBeenCalled();
+    },
+  );
 
   it("returns 404 for missing or deleted properties", async () => {
     mockedPublish.mockRejectedValue(Object.assign(new Error("not found"), { code: "P2025" }));

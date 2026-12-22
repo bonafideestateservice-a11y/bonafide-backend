@@ -14,10 +14,11 @@ export const publishPropertyHandler = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const isPublished = req.body?.isPublished;
+    // The frontend sends `published`; `isPublished` wins when both are sent.
+    const isPublished = req.body?.isPublished ?? req.body?.published;
 
     if (typeof isPublished !== "boolean") {
-      return next(new BadRequestError("isPublished must be true or false."));
+      return next(new BadRequestError("isPublished (or published) must be true or false."));
     }
 
     const property = await publishProperty(req.params.id, isPublished);

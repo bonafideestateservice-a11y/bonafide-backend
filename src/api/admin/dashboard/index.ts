@@ -663,9 +663,10 @@ router.get("/properties", checkJwt, checkIsAdmin, getAllPropertiesHandler);
  *         application/json:
  *           schema:
  *             type: object
- *             required: [isPublished]
+ *             description: Send isPublished or published. If both are sent, isPublished is used.
  *             properties:
  *               isPublished: { type: boolean, example: true }
+ *               published: { type: boolean, description: Same as isPublished }
  *     parameters:
  *       - in: path
  *         name: version

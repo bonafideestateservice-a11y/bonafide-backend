@@ -57,7 +57,7 @@ other photos.
 ## 3. Show the price from `price.amount`
 
 **Problem:** the property price isn't displayed, because the frontend is reading it from the
-wrong field in this screen, https://bonafide-app-chi.vercel.app/admin/properties/cmxyqvxd2000011k4o6ypzzok. Every property response returns the price as an object:
+wrong field in this screen, https://bonafide-app-chi.vercel.app/admin/properties/cmxyqvxd2000011k4o6ypzzok (admin screen). Every property response returns the price as an object:
 
 ```json
 "price": {
