@@ -9,6 +9,7 @@ const ids: Record<string, string> = {};
 beforeAll(async () => {
   const make = async (key: string, data: object) =>
     (ids[key] = (await fx.createProperty({ name: `${key} ${fx.tag}`, ...data })).id);
+
   await make("apartment", {
     propertyType: "APARTMENT",
     area: "Lekki",
@@ -53,6 +54,7 @@ const idsOf = (body: { data: { id: string }[] }) => body.data.map((p) => p.id).s
 describe("GET /api/v1/client/properties", () => {
   it("lists only published properties, without logging in", async () => {
     const response = await explore("");
+
     expect(response.status).toBe(200);
     expect(idsOf(response.body)).toEqual([ids.apartment, ids.house, ids.land].sort());
     expect(response.body.meta.totalItems).toBe(3);
@@ -65,11 +67,13 @@ describe("GET /api/v1/client/properties", () => {
     ]);
     expect(idsOf((await explore("area=lekki&city=lagos")).body)).toEqual([ids.apartment]);
     const land = (await explore("type=LAND")).body.data[0];
+
     expect(land.amenities).toEqual(["ROAD_ACCESS"]);
   });
 
   it("returns an empty list when nothing matches", async () => {
     const response = await explore("city=Abuja");
+
     expect(response.body).toMatchObject({ data: [], meta: { totalItems: 0 } });
   });
 

@@ -33,9 +33,11 @@ const resolvePayment = async (verificationRequestId: string) => {
   }
 
   const countryCode = request.user.countryCode?.toUpperCase();
+
   if (!countryCode) {
     throw new BadRequestError("Set a country on your profile before accepting a quote.");
   }
+
   const checkout =
     countryCode === "NG"
       ? await createPaystackVerificationCheckout(verificationRequestId, request.userId)
@@ -45,6 +47,7 @@ const resolvePayment = async (verificationRequestId: string) => {
     pricing.currency === "NGN"
       ? pricing.verificationAmountNgnKobo
       : pricing.verificationAmountUsdCents;
+
   if (quoteAmountMinor === null) {
     throw new Error(`Quote amount is unavailable for requestId=${verificationRequestId}`);
   }
@@ -81,17 +84,21 @@ export const acceptVerificationRequestQuote = async (
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
+
     if (!verificationRequestId) {
       return next(new BadRequestError("Verification request id is required."));
     }
+
     if (!quoteId) {
       return next(new BadRequestError("Quote id is required."));
     }
 
     const quote = await findPremiumQuoteForUser(verificationRequestId, userId);
+
     if (!quote) {
       return next(new NotFoundError("Premium quote not found."));
     }
+
     if (quote.id !== quoteId) {
       return next(new BadRequestError("Quote does not belong to this verification request."));
     }
@@ -99,6 +106,7 @@ export const acceptVerificationRequestQuote = async (
     const accepted = await acceptPremiumQuote({ quoteId: quote.id, userId });
 
     const payment = await resolvePayment(verificationRequestId);
+
     await enqueueNotificationEvent(AppEventTypes.PREMIUM_QUOTE_ACCEPTED, {
       quoteId: accepted.quote.id,
       provider: payment.provider,
@@ -133,22 +141,28 @@ export const acceptVerificationRequestQuote = async (
     res.status(HttpStatusCode.OK).json(response);
   } catch (error) {
     logger.error(`Error accepting Premium quote requestId=${req.params.id}: ${error}`);
+
     if (error instanceof ApiError) {
       return next(error);
     }
+
     if (error instanceof PricingRecordError) {
       const message = error.message || "Premium quote could not be accepted.";
+
       if (message.toLowerCase().includes("not found")) {
         return next(new NotFoundError(message));
       }
+
       if (
         message.toLowerCase().includes("expired") ||
         message.toLowerCase().includes("not available")
       ) {
         return next(new BadRequestError(message));
       }
+
       return next(new ApiError(HttpStatusCode.CONFLICT, message));
     }
+
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }
 };

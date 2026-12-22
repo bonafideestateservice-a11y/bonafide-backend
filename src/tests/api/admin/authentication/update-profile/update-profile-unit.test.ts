@@ -29,6 +29,7 @@ function buildMockReqRes(body: Record<string, unknown> = {}) {
   } as unknown as Request;
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -48,6 +49,7 @@ describe("updateProfile handler (unit)", () => {
       profilePhoto: null,
       role: "AGENT",
     };
+
     mockedUpdateProfile.mockResolvedValue(profile);
     const { req, res, next } = buildMockReqRes({
       fullName: " David Kingsley ",
@@ -68,6 +70,7 @@ describe("updateProfile handler (unit)", () => {
 
   it("rejects an empty update", async () => {
     const { req, res, next } = buildMockReqRes();
+
     await updateProfile(req, res, next);
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: HttpStatusCode.BAD_REQUEST }),

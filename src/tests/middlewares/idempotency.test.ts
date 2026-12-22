@@ -36,7 +36,9 @@ const run = async (key?: string) => {
   };
   const originalJson = res.json;
   const next = jest.fn();
+
   await idempotent(req as never, res as never, next);
+
   return { res, next, originalJson };
 };
 
@@ -45,6 +47,7 @@ describe("idempotent middleware", () => {
 
   it("does nothing without a key", async () => {
     const { next } = await run();
+
     expect(next).toHaveBeenCalledWith();
     expect(store.create).not.toHaveBeenCalled();
   });
@@ -52,6 +55,7 @@ describe("idempotent middleware", () => {
   it("records a new key and saves the response when it's sent", async () => {
     store.create.mockResolvedValue({});
     const { res, next } = await run("k1");
+
     expect(store.create).toHaveBeenCalledWith({
       data: { userId: "u1", route: "POST /api/v1/x", key: "k1" },
     });
@@ -67,6 +71,7 @@ describe("idempotent middleware", () => {
   it("forgets the key after a server error so the client can retry", async () => {
     store.create.mockResolvedValue({});
     const { res } = await run("k1");
+
     res.statusCode = 500;
     res.json({ message: "boom" });
     expect(store.delete).toHaveBeenCalled();
@@ -77,6 +82,7 @@ describe("idempotent middleware", () => {
     store.create.mockRejectedValue(clash);
     store.findUnique.mockResolvedValue({ statusCode: 201, body: { id: "r1" } });
     const { res, next, originalJson } = await run("k1");
+
     expect(next).not.toHaveBeenCalled();
     expect(res.setHeader).toHaveBeenCalledWith("Idempotent-Replayed", "true");
     expect(res.status).toHaveBeenCalledWith(201);
@@ -87,11 +93,13 @@ describe("idempotent middleware", () => {
     store.create.mockRejectedValue(clash);
     store.findUnique.mockResolvedValue({ statusCode: null, body: null });
     const { next } = await run("k1");
+
     expect(errorStatus(next)).toBe(409);
   });
 
   it("returns 400 for a key over 255 characters", async () => {
     const { next } = await run("x".repeat(256));
+
     expect(errorStatus(next)).toBe(400);
   });
 });

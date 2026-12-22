@@ -27,6 +27,7 @@ describe("GET /api/v1/client/verification-requests/:id/tracking (integration, re
       email: testEmail,
       fullName: "Tracking Test User",
     });
+
     testUserId = user.id;
     authToken = generateToken({ id: user.id });
 
@@ -36,6 +37,7 @@ describe("GET /api/v1/client/verification-requests/:id/tracking (integration, re
         slug: `tracking-service-${testSuffix}`,
       },
     });
+
     serviceId = service.id;
 
     const verificationType = await createVerificationType({
@@ -44,6 +46,7 @@ describe("GET /api/v1/client/verification-requests/:id/tracking (integration, re
       slug: `tracking-property-verification-${testSuffix}`,
       icon: "property",
     });
+
     verificationTypeId = verificationType.id;
 
     const verificationRequest = await createVerificationRequest({
@@ -54,8 +57,9 @@ describe("GET /api/v1/client/verification-requests/:id/tracking (integration, re
         propertyAddress: "123 Tracking Ave",
       },
       notifyOnInspectionStart: true,
-      notifyOnReportReady: true
+      notifyOnReportReady: true,
     } as any); // Type cast due to added fields
+
     verificationRequestId = verificationRequest.id;
 
     // Create an agent user and agent profile
@@ -64,16 +68,17 @@ describe("GET /api/v1/client/verification-requests/:id/tracking (integration, re
         email: agentEmail,
         fullName: "Agent Smith",
         role: "AGENT",
-        profilePhoto: "http://example.com/agent-smith.png"
-      }
+        profilePhoto: "http://example.com/agent-smith.png",
+      },
     });
+
     agentUserId = agentUser.id;
 
     const agent = await prismaClient.verificationAgent.create({
       data: {
         userId: agentUserId,
         name: "Agent Smith",
-      }
+      },
     });
 
     // Create AgentAssignment
@@ -83,8 +88,8 @@ describe("GET /api/v1/client/verification-requests/:id/tracking (integration, re
         agentId: agent.id,
         status: "INSPECTION_SCHEDULED",
         scheduledAt: new Date(),
-        progressPercent: 50
-      }
+        progressPercent: 50,
+      },
     });
 
     // Create ChecklistItems
@@ -100,60 +105,65 @@ describe("GET /api/v1/client/verification-requests/:id/tracking (integration, re
             url: "http://example.com/door.png",
             fileName: "door.png",
             fileType: "image/png",
-            fileSizeBytes: 1024
-          }
-        }
-      }
+            fileSizeBytes: 1024,
+          },
+        },
+      },
     });
-
   });
 
   afterAll(async () => {
     // Delete documents first
     await prismaClient.document.deleteMany({
-      where: { verificationRequestId }
+      where: { verificationRequestId },
     });
     // Delete checklist items
     await prismaClient.verificationChecklistItem.deleteMany({
-      where: { agentAssignment: { verificationRequestId } }
+      where: { agentAssignment: { verificationRequestId } },
     });
     // Delete assignments
     // Checklist items no longer cascade with their assignment.
     await prismaClient.verificationChecklistItem.deleteMany({
-      where: { agentAssignment: { verificationRequestId } }
+      where: { agentAssignment: { verificationRequestId } },
     });
     await prismaClient.agentAssignment.deleteMany({
-      where: { verificationRequestId }
+      where: { verificationRequestId },
     });
+
     if (verificationRequestId) {
       await prismaClient.verificationRequest.delete({
         where: { id: verificationRequestId },
       });
     }
+
     await prismaClient.verificationType.delete({
       where: { id: verificationTypeId },
     });
     await prismaClient.service.delete({ where: { id: serviceId } });
     await deleteClient({ id: testUserId });
-    
+
     // Clean up agent
     if (agentUserId) {
       await prismaClient.verificationAgent.deleteMany({
-        where: { userId: agentUserId }
+        where: { userId: agentUserId },
       });
-      await prismaClient.user.delete({ where: { id: agentUserId }});
+      await prismaClient.user.delete({ where: { id: agentUserId } });
     }
-    
+
     await prismaClient.$disconnect();
   });
 
   it("returns 401 without authentication", async () => {
     const res = await request(app).get(endpoint());
+
     expect(res.status).toBe(401);
   });
 
   it("returns 404 for a non-existent tracking id", async () => {
-    const res = await request(app).get(`/api/v1/client/verification-requests/req-99999/tracking`).set("Authorization", `Bearer ${authToken}`);
+    const res = await request(app)
+      .get(`/api/v1/client/verification-requests/req-99999/tracking`)
+      .set("Authorization", `Bearer ${authToken}`);
+
     expect(res.status).toBe(404);
   });
 

@@ -10,6 +10,7 @@ import { logger } from "../../../../../utils/logger";
 const getPropertyName = (details: VerificationRequestSummary["details"]): string => {
   if (typeof details === "object" && details !== null && !Array.isArray(details)) {
     const propertyName = (details as Record<string, unknown>).propertyName;
+
     if (typeof propertyName === "string" && propertyName.trim()) {
       return propertyName;
     }

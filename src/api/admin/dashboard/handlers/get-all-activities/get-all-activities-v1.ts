@@ -10,8 +10,10 @@ export const getAllActivitiesHandler = async (
   next: NextFunction,
 ): Promise<void> => {
   const paging = parsePaging(req.query);
+
   if (!paging)
     return next(new BadRequestError("page and limit must be positive integers (limit ≤ 100)."));
+
   try {
     res.status(HttpStatusCode.OK).json(await getActivities(paging.page, paging.limit));
   } catch (error) {

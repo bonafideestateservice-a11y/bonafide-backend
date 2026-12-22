@@ -35,6 +35,7 @@ describe("createAgentHandler (unit)", () => {
 
   it("creates the agent with a hashed password and normalized fields", async () => {
     const agent = { id: "ag1", userId: "u1", mustChangePassword: true };
+
     create.mockResolvedValue(agent);
 
     const { res, next } = await callHandler(createAgentHandler, { body });
@@ -71,6 +72,7 @@ describe("createAgentHandler (unit)", () => {
     { ...body, region: ["Lagos"] },
   ])("rejects body %j", async (invalid) => {
     const { next } = await callHandler(createAgentHandler, { body: invalid });
+
     expect(errorStatus(next)).toBe(400);
     expect(create).not.toHaveBeenCalled();
   });
@@ -78,6 +80,7 @@ describe("createAgentHandler (unit)", () => {
   it("returns 409 when the email is taken", async () => {
     findByEmail.mockResolvedValue({ id: "u9" });
     const { next } = await callHandler(createAgentHandler, { body });
+
     expect(errorStatus(next)).toBe(409);
     expect(create).not.toHaveBeenCalled();
   });
@@ -90,12 +93,14 @@ describe("createAgentHandler (unit)", () => {
       }),
     );
     const { next } = await callHandler(createAgentHandler, { body });
+
     expect(errorStatus(next)).toBe(409);
   });
 
   it("returns 500 when the insert fails", async () => {
     create.mockRejectedValue(new Error("db down"));
     const { next } = await callHandler(createAgentHandler, { body });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

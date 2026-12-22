@@ -47,6 +47,7 @@ export const getActivities = async (page: number, limit: number) => {
       select: activitySelect,
     }),
   ]);
+
   return {
     data: rows.map(toActivityResponse),
     meta: { page, limit, totalItems, totalPages: Math.ceil(totalItems / limit) },

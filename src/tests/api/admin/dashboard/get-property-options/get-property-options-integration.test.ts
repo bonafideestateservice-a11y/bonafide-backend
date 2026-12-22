@@ -18,6 +18,7 @@ afterAll(async () => {
 
 const get = (token?: string) => {
   const call = request(app).get("/api/v1/admin/properties/options");
+
   return token ? call.set("Authorization", `Bearer ${token}`) : call;
 };
 

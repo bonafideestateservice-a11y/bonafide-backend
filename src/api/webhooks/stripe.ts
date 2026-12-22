@@ -34,7 +34,9 @@ type CheckoutMetadata = {
 
 const getMetadata = (metadata: Stripe.Metadata): CheckoutMetadata | null => {
   const { userId, verificationRequestId, transactionId, description } = metadata;
+
   if (!userId || !verificationRequestId || !transactionId || !description) return null;
+
   return { userId, verificationRequestId, transactionId, description };
 };
 
@@ -64,14 +66,18 @@ const settleInactiveSubscription = async (
       await markRequestPaymentFailed(prismaClient, verificationRequestId),
       verificationRequestId,
     );
+
     return;
   }
+
   await completeRequestIfFinished(prismaClient, verificationRequestId);
+
   if (wasActive) announceSubscriptionEnded(verificationRequestId);
 };
 
 const getSubscriptionDetails = (subscription: Stripe.Subscription) => {
   const item = subscription.items.data[0];
+
   return {
     priceId: item?.price.id,
     currentPeriodEnd: toDate(item?.current_period_end),
@@ -96,6 +102,7 @@ const renewalSnapshot = (
   ) {
     throw new Error(`Stripe monitoring terms are incomplete subscriptionId=${subscription.id}`);
   }
+
   if (
     subscription.monitoringPlanId &&
     (!subscription.providerPriceVersionId || !subscription.consentAt)
@@ -154,8 +161,10 @@ const markTransactionSuccessful = async (
   const transaction = await prismaClient.transaction.findUnique({
     where: { id: metadata.transactionId },
   });
+
   if (!transaction || transaction.verificationRequestId !== metadata.verificationRequestId) {
     logger.warn(`Stripe transaction not found transactionId=${metadata.transactionId}`);
+
     return null;
   }
 
@@ -169,7 +178,9 @@ const markTransactionSuccessful = async (
         paidAt: new Date(),
       },
     });
+
     await markRequestPaid(tx, transaction.verificationRequestId);
+
     return updated.count > 0;
   });
 
@@ -198,31 +209,39 @@ const upsertSubscription = async (
     where: { id: metadata.transactionId },
     include: { verificationRequest: true },
   });
+
   if (
     !transaction ||
     transaction.verificationRequest.userId !== metadata.userId ||
     transaction.verificationRequestId !== metadata.verificationRequestId
   ) {
     logger.warn(`Stripe subscription transaction not found subscriptionId=${subscription.id}`);
+
     return;
   }
 
   const details = getSubscriptionDetails(subscription);
+
   if (!details.priceId) {
     throw new Error(`Stripe subscription has no price subscriptionId=${subscription.id}`);
   }
+
   const active = isActiveSubscription(subscription.status);
+
   if (transaction.provider === PaymentProvider.STRIPE && transaction.pricingSnapshot) {
     if (transaction.status !== PaymentStatus.SUCCESS) {
       throw new Error(
         `Stripe subscription payment is not settled subscriptionId=${subscription.id}`,
       );
     }
+
     const periodStart = details.currentPeriodStart ?? transaction.paidAt;
     const periodEnd = details.currentPeriodEnd;
+
     if (!periodStart || !periodEnd) {
       throw new Error(`Stripe subscription period is missing subscriptionId=${subscription.id}`);
     }
+
     const previous = await prismaClient.monitoringSubscription.findUnique({
       where: {
         provider_providerSubscriptionId: {
@@ -240,6 +259,7 @@ const upsertSubscription = async (
       periodStart,
       periodEnd,
     });
+
     if (!activated) {
       throw new Error(
         `Stripe subscription has no monitoring selection subscriptionId=${subscription.id}`,
@@ -247,6 +267,7 @@ const upsertSubscription = async (
     }
 
     const terminal = previous?.status === "DISABLED" || previous?.status === "EXPIRED";
+
     if (!terminal) {
       await prismaClient.monitoringSubscription.updateMany({
         where: {
@@ -262,6 +283,7 @@ const upsertSubscription = async (
         },
       });
     }
+
     if (!active) {
       await settleInactiveSubscription(
         metadata.verificationRequestId,
@@ -269,6 +291,7 @@ const upsertSubscription = async (
         previous?.status === "ACTIVE",
       );
     }
+
     return;
   }
 
@@ -280,6 +303,7 @@ const upsertSubscription = async (
     where: { subscriptionId: subscription.id },
     select: { status: true },
   });
+
   await prismaClient.stripeSubscription.upsert({
     where: { subscriptionId: subscription.id },
     create: {
@@ -317,6 +341,7 @@ const endSubscription = async (subscriptionId: string) => {
       },
     },
   });
+
   if (monitoringSubscription) {
     await prismaClient.monitoringSubscription.updateMany({
       where: {
@@ -327,18 +352,21 @@ const endSubscription = async (subscriptionId: string) => {
       data: { status: "DISABLED", cancelledAt: new Date() },
     });
     await completeRequestIfFinished(prismaClient, monitoringSubscription.verificationRequestId);
+
     if (
       monitoringSubscription.status === "ACTIVE" ||
       monitoringSubscription.status === "NON_RENEWING"
     ) {
       announceSubscriptionEnded(monitoringSubscription.verificationRequestId);
     }
+
     return;
   }
 
   const subscription = await prismaClient.stripeSubscription.findUnique({
     where: { subscriptionId },
   });
+
   if (!subscription) return;
 
   await prismaClient.stripeSubscription.update({
@@ -346,6 +374,7 @@ const endSubscription = async (subscriptionId: string) => {
     data: { status: "INACTIVE" },
   });
   await completeRequestIfFinished(prismaClient, subscription.verificationRequestId);
+
   if (subscription.status === "ACTIVE") {
     announceSubscriptionEnded(subscription.verificationRequestId);
   }
@@ -365,12 +394,14 @@ const recordFailedInvoice = async (subscriptionId: string, invoice: Stripe.Invoi
       },
     },
   });
+
   if (monitoringSubscription) {
     const snapshot = renewalSnapshot(
       monitoringSubscription,
       invoice.amount_due ?? 0,
       (invoice.currency ?? "usd").toUpperCase(),
     );
+
     await recordFailedRenewal({
       verificationRequestId: monitoringSubscription.verificationRequestId,
       providerRef: invoice.id,
@@ -381,6 +412,7 @@ const recordFailedInvoice = async (subscriptionId: string, invoice: Stripe.Invoi
       stripeSubscriptionId: subscriptionId,
       pricingSnapshot: snapshot,
     });
+
     return;
   }
 
@@ -388,6 +420,7 @@ const recordFailedInvoice = async (subscriptionId: string, invoice: Stripe.Invoi
     where: { subscriptionId },
     select: { verificationRequestId: true },
   });
+
   if (!subscription) return;
 
   await recordFailedRenewal({
@@ -408,6 +441,7 @@ const invoiceSubscriptionId = (invoice: Stripe.Invoice) => {
     subscription?: string | { id: string } | null;
   };
   const id = parent?.subscription_details?.subscription ?? subscription;
+
   return typeof id === "string" ? id : id?.id;
 };
 
@@ -421,8 +455,10 @@ const recordRenewalPayment = async (invoice: Stripe.Invoice) => {
     ? new Date(invoiceWithSubscription.status_transitions.paid_at * 1000)
     : new Date(invoice.created * 1000);
   const subscriptionId = invoiceSubscriptionId(invoice);
+
   if (!subscriptionId) {
     logger.warn(`Stripe invoice has no subscription invoiceId=${invoice.id}`);
+
     return;
   }
 
@@ -434,6 +470,7 @@ const recordRenewalPayment = async (invoice: Stripe.Invoice) => {
       },
     },
   });
+
   if (monitoringSubscription) {
     if (invoice.billing_reason === "subscription_create") {
       const initialTransaction = await prismaClient.transaction.findFirst({
@@ -444,7 +481,9 @@ const recordRenewalPayment = async (invoice: Stripe.Invoice) => {
           status: PaymentStatus.SUCCESS,
         },
       });
+
       if (initialTransaction) return;
+
       throw new Error(
         `Stripe initial checkout is not settled yet subscriptionId=${subscriptionId}`,
       );
@@ -455,12 +494,15 @@ const recordRenewalPayment = async (invoice: Stripe.Invoice) => {
     );
     let periodStart = periodLine?.period.start ? toDate(periodLine.period.start) : null;
     let periodEnd = periodLine?.period.end ? toDate(periodLine.period.end) : null;
+
     if (!periodStart || !periodEnd) {
       const stripeSubscription = await getStripeClient().subscriptions.retrieve(subscriptionId);
       const details = getSubscriptionDetails(stripeSubscription);
+
       periodStart ??= details.currentPeriodStart;
       periodEnd ??= details.currentPeriodEnd;
     }
+
     if (!periodStart || !periodEnd) {
       throw new Error(`Stripe renewal period is missing invoiceId=${invoice.id}`);
     }
@@ -503,6 +545,7 @@ const recordRenewalPayment = async (invoice: Stripe.Invoice) => {
         paidAt,
       },
     });
+
     await markRequestPaid(prismaClient, transaction.verificationRequestId);
     await createPaidSubscriptionPeriod({
       monitoringSubscriptionId: monitoringSubscription.id,
@@ -522,20 +565,25 @@ const recordRenewalPayment = async (invoice: Stripe.Invoice) => {
         },
       },
     });
+
     if (paidTransaction && existing?.status !== PaymentStatus.SUCCESS) {
       emitPaymentReceived(paidTransaction);
     }
+
     return paidTransaction;
   }
 
   const subscription = await prismaClient.stripeSubscription.findUnique({
     where: { subscriptionId },
   });
+
   if (!subscription) {
     if (invoice.billing_reason === "subscription_cycle") {
       throw new Error(`Stripe renewal subscription is not stored subscriptionId=${subscriptionId}`);
     }
+
     logger.warn(`Stripe subscription not found subscriptionId=${subscriptionId}`);
+
     return;
   }
 
@@ -543,6 +591,7 @@ const recordRenewalPayment = async (invoice: Stripe.Invoice) => {
     const initialTransaction = await prismaClient.transaction.findFirst({
       where: { stripeSubscriptionId: subscriptionId, status: PaymentStatus.SUCCESS },
     });
+
     if (initialTransaction) return;
   }
 
@@ -590,8 +639,10 @@ const recordRenewalPayment = async (invoice: Stripe.Invoice) => {
  */
 const handlePropertyPaymentEvent = async (event: Stripe.Event) => {
   if (!event.type.startsWith("checkout.session.")) return false;
+
   const session = event.data.object as Stripe.Checkout.Session;
   const { kind, propertyPaymentId } = session.metadata ?? {};
+
   if (kind !== "property_payment" || !propertyPaymentId) return false;
 
   const paid =
@@ -600,6 +651,7 @@ const handlePropertyPaymentEvent = async (event: Stripe.Event) => {
   const failed =
     event.type === "checkout.session.expired" ||
     event.type === "checkout.session.async_payment_failed";
+
   if (paid) {
     await markPropertyPaymentSuccessful(propertyPaymentId, {
       provider: PaymentProvider.STRIPE,
@@ -610,6 +662,7 @@ const handlePropertyPaymentEvent = async (event: Stripe.Event) => {
   } else if (failed) {
     await markPropertyPaymentFailed(propertyPaymentId, session.id);
   }
+
   return true;
 };
 
@@ -621,20 +674,24 @@ export const stripeWebhook = async (req: Request, res: Response) => {
 
   if (!secret || !providedSignature || !rawBody) {
     logger.error("Stripe webhook signature configuration or raw body is missing");
+
     return res.sendStatus(400);
   }
 
   let event: Stripe.Event;
+
   try {
     event = getStripeClient().webhooks.constructEvent(rawBody, providedSignature, secret);
   } catch (error) {
     logger.error(`Stripe webhook signature verification failed: ${error}`);
+
     return res.sendStatus(400);
   }
 
   const existingWebhook = await prismaClient.webhookEvent.findUnique({
     where: { eventId: event.id },
   });
+
   if (existingWebhook?.processed) return res.json({ received: true });
 
   await prismaClient.webhookEvent.upsert({
@@ -654,6 +711,7 @@ export const stripeWebhook = async (req: Request, res: Response) => {
         where: { eventId: event.id },
         data: { processed: true },
       });
+
       return res.json({ received: true });
     }
 
@@ -661,33 +719,42 @@ export const stripeWebhook = async (req: Request, res: Response) => {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         const metadata = getMetadata(session.metadata ?? {});
+
         if (!metadata) {
           logger.warn(`Stripe Checkout metadata is incomplete sessionId=${session.id}`);
           break;
         }
 
         let subscription: Stripe.Subscription | undefined;
+
         if (typeof session.subscription === "string") {
           subscription = await getStripeClient().subscriptions.retrieve(session.subscription);
         }
+
         await markTransactionSuccessful(metadata, session.id, subscription?.id);
+
         if (subscription) {
           await upsertSubscription(subscription, metadata);
         }
+
         break;
       }
+
       case "customer.subscription.updated": {
         const subscription = event.data.object as Stripe.Subscription;
         const metadata = getMetadata(subscription.metadata);
+
         if (metadata) {
           await upsertSubscription(subscription, metadata);
         } else {
           const stored = await prismaClient.stripeSubscription.findUnique({
             where: { subscriptionId: subscription.id },
           });
+
           if (stored) {
             const details = getSubscriptionDetails(subscription);
             const active = isActiveSubscription(subscription.status);
+
             await prismaClient.stripeSubscription.update({
               where: { subscriptionId: subscription.id },
               data: {
@@ -696,6 +763,7 @@ export const stripeWebhook = async (req: Request, res: Response) => {
                 lastRenewalDate: details.lastRenewalDate,
               },
             });
+
             if (!active) {
               await settleInactiveSubscription(
                 stored.verificationRequestId,
@@ -705,23 +773,31 @@ export const stripeWebhook = async (req: Request, res: Response) => {
             }
           }
         }
+
         break;
       }
+
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
+
         await endSubscription(subscription.id);
         break;
       }
+
       case "invoice.payment_failed": {
         const invoice = event.data.object as Stripe.Invoice;
         const subscriptionId = invoiceSubscriptionId(invoice);
+
         if (subscriptionId) await recordFailedInvoice(subscriptionId, invoice);
+
         break;
       }
+
       case "invoice.paid": {
         await recordRenewalPayment(event.data.object as Stripe.Invoice);
         break;
       }
+
       default:
         logger.info(`Ignoring unsupported Stripe event=${event.type}`);
     }
@@ -730,9 +806,11 @@ export const stripeWebhook = async (req: Request, res: Response) => {
       where: { eventId: event.id },
       data: { processed: true },
     });
+
     return res.json({ received: true });
   } catch (error) {
     logger.error(`Error handling Stripe event=${event.type} eventId=${event.id}: ${error}`);
+
     return res.sendStatus(500);
   }
 };

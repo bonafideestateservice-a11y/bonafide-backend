@@ -44,7 +44,9 @@ export const createAdmin = async (data: CreateAdminData): Promise<User> => {
         termsAndCondition: data.termsAndCondition ?? false,
       },
     });
+
     logger.info(`User created successfully userId=${user.id} email=${user.email}`);
+
     return user;
   } catch (error) {
     logger.error(`Error creating user ${error}`);
@@ -57,7 +59,9 @@ export const getAllAdmins = async (): Promise<User[]> => {
     const users = await prismaClient.user.findMany({
       orderBy: { createdAt: "desc" },
     });
+
     logger.info(`Fetched all users count=${users.length}`);
+
     return users;
   } catch (error) {
     logger.error(`Error fetching all users ${error}`);
@@ -72,7 +76,9 @@ export const findAdmin = async (unique: FindAdminUnique): Promise<User | null> =
       : { email: unique.email! };
 
     const user = await prismaClient.user.findUnique({ where });
+
     logger.info(`User lookup criteria=${JSON.stringify(unique)} found=${!!user}`);
+
     return user;
   } catch (error) {
     logger.error(`Error finding user ${error} criteria=${JSON.stringify(unique)}`);
@@ -107,7 +113,9 @@ export const updateAdmin = async (
 ): Promise<User> => {
   try {
     const updated = await prismaClient.user.update({ where, data });
+
     logger.info(`User updated successfully userId=${updated.id}`);
+
     return updated;
   } catch (error) {
     logger.error(`Error updating user ${error}`);
@@ -133,7 +141,9 @@ export const updateAdminProfile = async (
         role: true,
       },
     });
+
     logger.info(`Admin profile updated userId=${updated.id}`);
+
     return updated;
   } catch (error) {
     logger.error(`Error updating admin profile userId=${adminId} ${error}`);
@@ -156,7 +166,9 @@ export const updateAdminEmail = async (adminId: string, email: string): Promise<
         role: true,
       },
     });
+
     logger.info(`Admin email updated userId=${updated.id}`);
+
     return updated;
   } catch (error) {
     logger.error(`Error updating admin email userId=${adminId} ${error}`);
@@ -167,7 +179,9 @@ export const updateAdminEmail = async (adminId: string, email: string): Promise<
 export const deleteAdmin = async (where: Prisma.UserWhereUniqueInput): Promise<User> => {
   try {
     const deleted = await prismaClient.user.delete({ where });
+
     logger.info(`User deleted successfully userId=${deleted.id}`);
+
     return deleted;
   } catch (error) {
     logger.error(`Error deleting user ${error}`);
@@ -182,7 +196,9 @@ export const getAdminsByRole = async (role?: ROLE): Promise<User[]> => {
       where: filter,
       orderBy: { createdAt: "desc" },
     });
+
     logger.info(`Fetched users by role=${role} count=${users.length}`);
+
     return users;
   } catch (error) {
     logger.error(`Error fetching users by role=${role} ${error}`);

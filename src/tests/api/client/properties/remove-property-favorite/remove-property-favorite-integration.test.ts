@@ -18,6 +18,7 @@ describe("DELETE /api/v1/client/properties/:id/favorite", () => {
     const client = await fx.createUser("CLIENT", "client");
     const other = await fx.createUser("CLIENT", "other");
     const property = await fx.createProperty();
+
     await prismaClient.propertyFavorite.createMany({
       data: [client, other].map((user) => ({ userId: user.id, propertyId: property.id })),
     });
@@ -34,6 +35,7 @@ describe("DELETE /api/v1/client/properties/:id/favorite", () => {
   it("returns 401 without a token", async () => {
     const property = await fx.createProperty();
     const response = await request(app).delete(`/api/v1/client/properties/${property.id}/favorite`);
+
     expect(response.status).toBe(401);
   });
 });

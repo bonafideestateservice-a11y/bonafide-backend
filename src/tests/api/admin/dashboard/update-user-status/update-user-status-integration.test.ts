@@ -24,6 +24,7 @@ const setStatus = (id: string, status: string) =>
 describe("PATCH /api/v1/admin/users/:id/status", () => {
   it("blocks a suspended client's login and token until reactivated", async () => {
     const client = await fx.createUser("CLIENT", "client");
+
     await prismaClient.user.update({
       where: { id: client.id },
       data: { password: await hashPassword("Secret123!") },
@@ -38,6 +39,7 @@ describe("PATCH /api/v1/admin/users/:id/status", () => {
         .set("Authorization", `Bearer ${client.token}`);
 
     const suspended = await setStatus(client.id, "SUSPENDED");
+
     expect(suspended.status).toBe(200);
     expect(suspended.body).toEqual({
       id: client.id,
@@ -56,6 +58,7 @@ describe("PATCH /api/v1/admin/users/:id/status", () => {
   it("suspends an agent's user and agent record and moves their open job", async () => {
     const client = await fx.createUser("CLIENT", "owner");
     const agent = await fx.createAgent("agent");
+
     await fx.giveOpenJobs(agent.id, client.id, 1);
 
     const response = await setStatus(agent.userId, "SUSPENDED");
@@ -66,12 +69,14 @@ describe("PATCH /api/v1/admin/users/:id/status", () => {
       prismaClient.user.findUnique({ where: { id: agent.userId } }),
       prismaClient.verificationAgent.findUnique({ where: { id: agent.id } }),
     ]);
+
     expect(user?.status).toBe("SUSPENDED");
     expect(record?.status).toBe("INACTIVE");
   });
 
   it("returns 404 for admins and unknown users and 400 for a bad status", async () => {
     const admin = await fx.createUser("ADMIN", "other-admin");
+
     expect((await setStatus(admin.id, "SUSPENDED")).status).toBe(404);
     expect((await setStatus("missing", "SUSPENDED")).status).toBe(404);
     expect((await setStatus(admin.id, "BANNED")).status).toBe(400);

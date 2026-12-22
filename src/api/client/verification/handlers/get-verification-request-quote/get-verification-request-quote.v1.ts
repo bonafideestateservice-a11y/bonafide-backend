@@ -23,32 +23,39 @@ export const getVerificationRequestQuote = async (
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
+
     if (!verificationRequestId) {
       return next(new BadRequestError("Verification request id is required."));
     }
 
     const quote = await findPremiumQuoteForUser(verificationRequestId, userId);
+
     if (!quote) {
       return next(new NotFoundError("Premium quote not found."));
     }
 
-    let latestTransaction = (quote as { transactions?: Array<{
-      id: string;
-      provider: string | null;
-      currency: string;
-      authorizationUrl: string | null;
-      providerRef: string | null;
-      status: string;
-    }> }).transactions?.[0];
+    let latestTransaction = (
+      quote as {
+        transactions?: Array<{
+          id: string;
+          provider: string | null;
+          currency: string;
+          authorizationUrl: string | null;
+          providerRef: string | null;
+          status: string;
+        }>;
+      }
+    ).transactions?.[0];
 
     if (!latestTransaction && quote.status === "ACCEPTED") {
-      latestTransaction = (await prismaClient.transaction.findFirst({
-        where: {
-          verificationRequestId: quote.verificationRequestId,
-          authorizationUrl: { not: null },
-        },
-        orderBy: { createdAt: "desc" },
-      })) ?? undefined;
+      latestTransaction =
+        (await prismaClient.transaction.findFirst({
+          where: {
+            verificationRequestId: quote.verificationRequestId,
+            authorizationUrl: { not: null },
+          },
+          orderBy: { createdAt: "desc" },
+        })) ?? undefined;
     }
 
     const payment =

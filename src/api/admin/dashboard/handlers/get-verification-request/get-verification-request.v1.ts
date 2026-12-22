@@ -11,10 +11,12 @@ export const getVerificationRequestHandler = async (
 ): Promise<void> => {
   try {
     const request = await getVerificationRequestForAdmin(req.params.id);
+
     if (!request) return next(new NotFoundError("Verification request not found."));
 
     const { user, agentAssignment, verificationPlan, transactions, reports } = request;
     const latestQuote = request.premiumQuotes[0];
+
     res.status(HttpStatusCode.OK).json({
       id: request.id,
       status: request.status,

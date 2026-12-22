@@ -25,6 +25,7 @@ export const forgotPassword = async (
     // --- Validate email ---
     if (!email || typeof email !== "string" || !email.trim()) {
       logger.warn("Missing email in forgot password request.");
+
       return next(new ApiError(HttpStatusCode.BAD_REQUEST, "Email is required."));
     }
 
@@ -33,6 +34,7 @@ export const forgotPassword = async (
 
     if (!user) {
       logger.warn(`Forgot password attempt with unknown email: ${email}`);
+
       return next(new NotFoundError("No account found with that email address."));
     }
 

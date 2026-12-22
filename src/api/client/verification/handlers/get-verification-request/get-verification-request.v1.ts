@@ -18,6 +18,7 @@ export const getVerificationRequest = async (
     }
 
     const verificationRequestId = req.params.id;
+
     if (!verificationRequestId?.trim()) {
       return next(new NotFoundError("Verification request not found."));
     }

@@ -20,6 +20,7 @@ export const createVerificationReportSummary = (
 ): string => {
   const completedCount = checklistItems.filter((item) => item.status === "COMPLETE").length;
   const packageName = tierName?.trim() || "Verification";
+
   return `${packageName} report includes ${completedCount} of ${checklistItems.length} checklist sections marked complete. Review the section results and attached report for details.`;
 };
 
@@ -52,6 +53,7 @@ const firstRecord = (...values: unknown[]): JsonRecord | null => {
   for (const value of values) {
     if (isRecord(value)) return value;
   }
+
   return null;
 };
 
@@ -63,7 +65,9 @@ const getFindingsRecord = (findings: unknown, key: string): JsonRecord | null =>
 
 const toIsoDate = (value: unknown): string | null => {
   if (typeof value !== "string") return null;
+
   const date = new Date(value);
+
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 };
 
@@ -89,12 +93,14 @@ const toClientFindings = (findings: unknown): unknown => {
 
   const result: JsonRecord = {};
   const physicalVisits: JsonRecord[] = [];
+
   for (const section of findings.sections) {
     if (!isRecord(section) || typeof section.key !== "string" || !isRecord(section.result)) {
       continue;
     }
 
     const sectionResult = { ...section.result };
+
     if (
       (section.key === "site_visit" || /^site_visit_\d+$/.test(section.key)) &&
       typeof sectionResult.visitOutcome === "string" &&
@@ -105,18 +111,22 @@ const toClientFindings = (findings: unknown): unknown => {
     }
 
     const visitMatch = /^site_visit_(\d+)$/.exec(section.key);
+
     if (visitMatch) {
       physicalVisits.push({ visitNumber: Number(visitMatch[1]), ...sectionResult });
     } else {
       const publicKey = publicFindingKeys[section.key] ?? section.key;
+
       result[publicKey] = sectionResult;
     }
   }
+
   if (physicalVisits.length > 0) {
     result.physicalVisits = physicalVisits.sort(
       (left, right) => Number(left.visitNumber) - Number(right.visitNumber),
     );
   }
+
   return result;
 };
 

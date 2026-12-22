@@ -15,8 +15,11 @@ export const getAgentHandler = async (
 ): Promise<void> => {
   try {
     const profile = await getAgentProfile(req.params.id);
+
     if (!profile) return next(new NotFoundError("Verification agent not found."));
+
     const { agent, suspended, activeAssignments, properties, stats } = profile;
+
     res.status(HttpStatusCode.OK).json({
       id: agent.id,
       userId: agent.user.id,

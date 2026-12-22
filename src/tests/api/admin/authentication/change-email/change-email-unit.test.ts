@@ -21,6 +21,7 @@ function buildMockReqRes(body: Record<string, unknown>) {
   const req = { user: { id: "user-1" }, body } as unknown as Request;
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -32,6 +33,7 @@ describe("changeEmail handler (unit)", () => {
 
   it("changes email after password confirmation", async () => {
     const profile = { id: "user-1", email: "new@example.com" };
+
     mockedUpdateEmail.mockResolvedValue(profile);
     const { req, res, next } = buildMockReqRes({
       newEmail: " New@Example.com ",
@@ -47,6 +49,7 @@ describe("changeEmail handler (unit)", () => {
 
   it("rejects missing password confirmation", async () => {
     const { req, res, next } = buildMockReqRes({ newEmail: "new@example.com" });
+
     await changeEmail(req, res, next);
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: HttpStatusCode.BAD_REQUEST }),

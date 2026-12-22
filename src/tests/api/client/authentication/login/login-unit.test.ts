@@ -32,6 +32,7 @@ function buildMockReqRes(body: Record<string, unknown>) {
     json: jest.fn(),
   } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 

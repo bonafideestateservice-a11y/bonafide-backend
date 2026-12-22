@@ -25,11 +25,13 @@ describe("GET /api/v1/client/properties/locations", () => {
 
     expect(response.status).toBe(200);
     const mine = response.body.data.filter((l: { city: string }) => l.city === city);
+
     expect(mine).toEqual([{ area, city, label: `${area}, ${city}` }]);
   });
 
   it("isn't mistaken for a property id", async () => {
     const response = await request(app).get("/api/v1/client/properties/locations");
+
     expect(response.body.message).toBeUndefined();
   });
 });

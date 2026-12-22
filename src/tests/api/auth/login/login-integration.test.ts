@@ -15,6 +15,7 @@ beforeAll(async () => {
   const agent = await fx.createAgent("agent");
   const suspended = await fx.createUser("CLIENT", "suspended");
   const social = await fx.createUser("CLIENT", "social");
+
   await prismaClient.user.updateMany({
     where: { id: { in: [client.id, admin.id, agent.userId, suspended.id] } },
     data: { password: hash },
@@ -39,6 +40,7 @@ const login = (body: object) => request(app).post("/api/v1/auth/login").send(bod
 describe("POST /api/v1/auth/login", () => {
   it.each(["CLIENT", "ADMIN", "AGENT"])("logs in a %s and returns the role", async (role) => {
     const response = await login({ email: emails[role].toUpperCase(), password });
+
     expect(response.status).toBe(200);
     expect(response.body.token).toEqual(expect.any(String));
     expect(response.body.user).toMatchObject({ email: emails[role], role });
@@ -50,12 +52,14 @@ describe("POST /api/v1/auth/login", () => {
     const profile = await request(app)
       .get("/api/v1/admin/profile")
       .set("Authorization", `Bearer ${body.token}`);
+
     expect(profile.status).toBe(200);
   });
 
   it("rejects wrong passwords and unknown emails with the same 401", async () => {
     const wrong = await login({ email: emails.CLIENT, password: "nope-nope" });
     const unknown = await login({ email: `nobody-${fx.tag}@example.com`, password });
+
     expect(wrong.status).toBe(401);
     expect(unknown.status).toBe(401);
     expect(wrong.body.message).toBe(unknown.body.message);

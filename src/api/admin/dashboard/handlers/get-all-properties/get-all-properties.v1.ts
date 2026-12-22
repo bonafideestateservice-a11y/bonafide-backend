@@ -17,16 +17,21 @@ const sortOrders: PropertySortOrder[] = ["asc", "desc"];
 
 const parsePositiveInteger = (value: unknown, name: string, defaultValue: number): number => {
   if (value === undefined) return defaultValue;
+
   const parsed = Number(value);
+
   if (!Number.isInteger(parsed) || parsed < 1) {
     throw new BadRequestError(`${name} must be a positive integer.`);
   }
+
   return parsed;
 };
 
 const getStringQuery = (value: unknown, name: string): string | undefined => {
   if (value === undefined) return undefined;
+
   if (typeof value !== "string") throw new BadRequestError(`${name} must be a string.`);
+
   return value;
 };
 
@@ -69,15 +74,19 @@ export const getAllPropertiesHandler = async (
     if (!statuses.includes(status as PropertyListStatus)) {
       throw new BadRequestError("status must be all, published, or unpublished.");
     }
+
     if (type !== undefined && !types.includes(type as PropertyType)) {
       throw new BadRequestError("type must be HOUSE, APARTMENT, LAND or COMMERCIAL.");
     }
+
     if (!sortFields.includes(sortBy as PropertySortBy)) {
       throw new BadRequestError("sortBy must be createdAt or price.");
     }
+
     if (!sortOrders.includes(sortOrder as PropertySortOrder)) {
       throw new BadRequestError("sortOrder must be asc or desc.");
     }
+
     if (limit > 100) throw new BadRequestError("limit must not exceed 100.");
 
     const result = await getAllProperties({
@@ -99,6 +108,7 @@ export const getAllPropertiesHandler = async (
     });
   } catch (error) {
     if (error instanceof BadRequestError) return next(error);
+
     logger.error(`Error getting properties: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }

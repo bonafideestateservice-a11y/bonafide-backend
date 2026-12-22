@@ -16,6 +16,7 @@ export const assignVerificationRequestAgent = async (
 ): Promise<void> => {
   try {
     const { agentId } = req.body ?? {};
+
     if (typeof agentId !== "string" || !agentId.trim()) {
       return next(new BadRequestError("agentId is required and must be a non-empty string."));
     }
@@ -50,6 +51,7 @@ export const assignVerificationRequestAgent = async (
     }
 
     const { assignment } = result;
+
     res.status(HttpStatusCode.CREATED).json({
       id: assignment.id,
       verificationRequestId: req.params.id,

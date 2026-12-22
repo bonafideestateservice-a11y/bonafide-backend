@@ -24,6 +24,7 @@ describe("POST /api/v1/client/change-password (integration, real DB)", () => {
       password: hashed,
       fullName: "Change PW Test User",
     });
+
     testUserId = user.id;
     authToken = generateToken({ id: user.id });
   });

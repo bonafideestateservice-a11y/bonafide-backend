@@ -8,6 +8,7 @@ async function main() {
   const passwordHash = await hashPassword("LoadTest@123");
 
   const usersToCreate = [];
+
   for (let i = 1; i <= 100; i++) {
     usersToCreate.push({
       email: `loadtest${i}@example.com`,
@@ -17,6 +18,7 @@ async function main() {
       role: ROLE.CLIENT,
     });
   }
+
   for (let i = 1; i <= 100; i++) {
     usersToCreate.push({
       email: `adminloadtest${i}@example.com`,
@@ -33,6 +35,7 @@ async function main() {
       data: usersToCreate,
       skipDuplicates: true, // In case it's run multiple times
     });
+
     console.log(`Seeded ${result.count} load test users successfully.`);
   } catch (error) {
     console.error("Error seeding users:", error);

@@ -32,6 +32,7 @@ describe("POST /api/v1/client/logout", () => {
 
   it("logs out without an FCM token", async () => {
     const response = await logout(client.token);
+
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ message: "Logged out." });
     expect(await isActive()).toBe(true);

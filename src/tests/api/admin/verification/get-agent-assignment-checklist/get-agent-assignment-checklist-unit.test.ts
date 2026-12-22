@@ -23,6 +23,7 @@ function buildMockReqRes(userId?: string) {
     json: jest.fn(),
   } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -45,6 +46,7 @@ describe("getAgentAssignmentChecklist handler (unit)", () => {
       progressPercent: 0,
       payment: { status: "SUCCESS", amountInCents: 3500000 },
     };
+
     mockedGetAgent.mockResolvedValue({ id: "agent-1" });
     mockedGetChecklist.mockResolvedValue(response);
     const { req, res, next } = buildMockReqRes("user-1");

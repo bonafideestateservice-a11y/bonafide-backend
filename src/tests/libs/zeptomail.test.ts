@@ -22,6 +22,7 @@ describe("sendTemplateEmail", () => {
 
     expect(clientSendMailWithTemplate).not.toHaveBeenCalled();
     const [{ subject, htmlbody, email_address }] = clientSendMail.mock.calls[0];
+
     expect(email_address).toBe("ada@example.com");
     expect(subject).toBe("Welcome to Bonafide, Ada <b>Okafor</b>");
     expect(htmlbody).toContain("Hi Ada &lt;b&gt;Okafor&lt;/b&gt;,");
@@ -38,6 +39,7 @@ describe("sendTemplateEmail", () => {
     });
 
     const [{ subject, htmlbody }] = clientSendMail.mock.calls[0];
+
     expect(subject).toBe("Your password reset code");
     expect(htmlbody).toContain("482913");
     expect(htmlbody).toContain("expires in 10 minutes");
@@ -62,6 +64,7 @@ describe("sendTemplateEmail", () => {
     });
 
     const [{ subject, htmlbody }] = clientSendMail.mock.calls[0];
+
     expect(subject).toBe("Payment received: NGN 1,500.00");
     expect(htmlbody).toEqual(expect.stringContaining("T4829"));
     expect(htmlbody).toEqual(expect.stringContaining("Land Verification"));
@@ -87,6 +90,7 @@ describe("sendTemplateEmail", () => {
 
     expect(clientSendMailWithTemplate).not.toHaveBeenCalled();
     const [{ subject, htmlbody, email_address }] = clientSendMail.mock.calls[0];
+
     expect(email_address).toBe("ada@example.com");
     expect(subject).toBe("Your property verification quote is ready");
     expect(htmlbody).toContain("$100.00");
@@ -117,6 +121,7 @@ describe("sendTemplateEmail", () => {
 
     expect(clientSendMailWithTemplate).not.toHaveBeenCalled();
     const [{ subject, htmlbody, email_address }] = clientSendMail.mock.calls[0];
+
     expect(email_address).toBe("ada@example.com");
     expect(subject).toBe("Quote accepted - complete your payment");
     expect(htmlbody).toContain("Verification quote");
@@ -150,6 +155,7 @@ describe("sendTemplateEmail", () => {
     });
 
     const [{ htmlbody }] = clientSendMail.mock.calls[0];
+
     expect(htmlbody).toContain("Total amount due");
     expect(htmlbody).toContain("NGN 140,000.00");
     expect(htmlbody).not.toContain("Monitoring plan");
@@ -163,6 +169,7 @@ describe("sendTemplateEmail", () => {
       expiresIn: "48 hours",
       loginUrl: "",
     };
+
     await sendTemplateEmail({ to, content: { template: EmailTemplate.AGENT_WELCOME, data } });
 
     expect(clientSendMail).not.toHaveBeenCalled();

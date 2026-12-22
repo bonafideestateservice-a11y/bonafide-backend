@@ -15,21 +15,25 @@ export const signUp = async (req: Request, res: Response, next: NextFunction): P
     // --- Validate required fields ---
     if (!fullName || typeof fullName !== "string" || !fullName.trim()) {
       logger.warn("Missing or invalid fullName in sign-up.");
+
       return next(new ApiError(HttpStatusCode.BAD_REQUEST, "Full name is required."));
     }
 
     if (!email || typeof email !== "string" || !email.trim()) {
       logger.warn("Missing email in sign-up.");
+
       return next(new ApiError(HttpStatusCode.BAD_REQUEST, "Email is required."));
     }
 
     if (!password || typeof password !== "string") {
       logger.warn("Missing password in sign-up.");
+
       return next(new ApiError(HttpStatusCode.BAD_REQUEST, "Password is required."));
     }
 
     if (password.length < 8) {
       logger.warn("Password too short in sign-up.");
+
       return next(
         new ApiError(HttpStatusCode.BAD_REQUEST, "Password must be at least 8 characters."),
       );
@@ -43,6 +47,7 @@ export const signUp = async (req: Request, res: Response, next: NextFunction): P
         ),
       );
     }
+
     const normalizedCountryCode = countryCode.trim().toUpperCase();
 
     // --- Check for existing user ---
@@ -50,6 +55,7 @@ export const signUp = async (req: Request, res: Response, next: NextFunction): P
 
     if (existingUser) {
       logger.warn(`Sign-up attempt with existing email: ${email}`);
+
       return next(new ConflictError("A user with this email already exists."));
     }
 

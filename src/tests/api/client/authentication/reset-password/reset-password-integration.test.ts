@@ -24,6 +24,7 @@ describe("POST /api/v1/client/reset-password (integration, real DB)", () => {
       password: hashed,
       fullName: "Reset PW Test User",
     });
+
     testUserId = user.id;
   });
 
@@ -56,10 +57,12 @@ describe("POST /api/v1/client/reset-password (integration, real DB)", () => {
 
     expect(forgotRes.status).toBe(200);
     const otp = forgotRes.body.otp;
+
     expect(otp).toBeDefined();
 
     // Step 2: Verify the OTP
     const verifyRes = await request(app).post(`/api/v1/client/verify-otp`).send({ otp });
+
     expect(verifyRes.status).toBe(200);
     expect(verifyRes.body.message).toMatch(/verified/i);
 

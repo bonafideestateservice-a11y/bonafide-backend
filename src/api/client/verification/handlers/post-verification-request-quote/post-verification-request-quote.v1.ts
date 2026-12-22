@@ -25,6 +25,7 @@ export const postVerificationRequestQuote = async (
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
+
     if (!verificationRequestId) {
       return next(new BadRequestError("Verification request id is required."));
     }
@@ -42,11 +43,13 @@ export const postVerificationRequestQuote = async (
     if (!request) {
       return next(new NotFoundError("Verification request not found."));
     }
+
     if (!request.verificationTierId) {
       return next(
         new BadRequestError("Select a verification tier before requesting a Premium quote."),
       );
     }
+
     if (request.verificationTier?.code !== VerificationTierCode.PREMIUM) {
       return next(
         new BadRequestError("Premium quote requests are only available for Premium quotes."),
@@ -54,15 +57,18 @@ export const postVerificationRequestQuote = async (
     }
 
     const body = req.body ?? {};
+
     if (body.intendedUse !== undefined && typeof body.intendedUse !== "string") {
       return next(new BadRequestError("Intended use must be a string."));
     }
+
     if (body.notes !== undefined && typeof body.notes !== "string") {
       return next(new BadRequestError("Notes must be a string."));
     }
 
     const intendedUse =
       typeof body.intendedUse === "string" ? body.intendedUse.trim() : request.intendedUse?.trim();
+
     if (!intendedUse) {
       return next(new BadRequestError("Intended use is required for a Premium quote request."));
     }
@@ -84,19 +90,24 @@ export const postVerificationRequestQuote = async (
     });
   } catch (error) {
     logger.error(`Error creating Premium quote request requestId=${req.params.id}: ${error}`);
+
     if (error instanceof Error && error.name === "PricingRecordError") {
       const message = error.message || "Premium quote request is unavailable.";
+
       if (message.toLowerCase().includes("not found")) {
         return next(new NotFoundError(message));
       }
+
       if (
         message.toLowerCase().includes("already") ||
         message.toLowerCase().includes("is not available")
       ) {
         return next(new ForbiddenError(message));
       }
+
       return next(new BadRequestError(message));
     }
+
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }
 };

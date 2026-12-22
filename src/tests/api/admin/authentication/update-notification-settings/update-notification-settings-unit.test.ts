@@ -14,6 +14,7 @@ function buildMockReqRes(body: Record<string, unknown> = {}) {
   const req = { user: { id: "admin-1" }, body } as unknown as Request;
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -24,6 +25,7 @@ describe("admin notification settings handler (unit)", () => {
 
   it("updates the supplied notification settings", async () => {
     const settings = { userId: "admin-1", email: true, sms: false, push: true };
+
     mockedUpdateSettings.mockResolvedValue(settings);
     const { req, res, next } = buildMockReqRes({ email: true, sms: false, push: true });
 

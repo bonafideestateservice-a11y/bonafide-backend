@@ -67,7 +67,9 @@ export interface PropertyListResult {
 export const createProperty = async (data: CreatePropertyData): Promise<Property> => {
   try {
     const property = await prismaClient.property.create({ data });
+
     logger.info(`Property created propertyId=${property.id}`);
+
     return property;
   } catch (error) {
     logger.error(`Error creating property ${error}`);
@@ -95,6 +97,7 @@ export const getAllProperties = async ({
       : status === "unpublished"
         ? { isPublished: false }
         : {};
+
   try {
     const matchingSearchIds = normalizedSearch
       ? await prismaClient.$queryRaw<Array<{ id: string }>>(Prisma.sql`
@@ -141,6 +144,7 @@ export const getAllProperties = async ({
     ]);
 
     logger.info(`Fetched properties count=${data.length} total=${totalItems}`);
+
     return {
       data,
       meta: { page, limit, totalItems, totalPages: Math.ceil(totalItems / limit) },
@@ -185,7 +189,9 @@ export const publishProperty = async (id: string, isPublished: boolean): Promise
       where: { id, deletedAt: null },
       data: { isPublished },
     });
+
     logger.info(`Property publication updated propertyId=${id} isPublished=${isPublished}`);
+
     return property;
   } catch (error) {
     logger.error(`Error updating property publication propertyId=${id} ${error}`);
@@ -196,7 +202,9 @@ export const publishProperty = async (id: string, isPublished: boolean): Promise
 export const updateProperty = async (id: string, data: UpdatePropertyData): Promise<Property> => {
   try {
     const property = await prismaClient.property.update({ where: { id, deletedAt: null }, data });
+
     logger.info(`Property updated propertyId=${property.id}`);
+
     return property;
   } catch (error) {
     logger.error(`Error updating property propertyId=${id} ${error}`);
@@ -211,7 +219,9 @@ export const deleteProperty = async (id: string): Promise<Property> => {
       where: { id, deletedAt: null },
       data: { deletedAt: new Date() },
     });
+
     logger.info(`Property deleted propertyId=${property.id}`);
+
     return property;
   } catch (error) {
     logger.error(`Error deleting property propertyId=${id} ${error}`);
@@ -227,7 +237,9 @@ export const setPropertyAgent = async (id: string, agentId: string | null) => {
       data: { agent: agentId ? { connect: { id: agentId } } : { disconnect: true } },
       select: { id: true, updatedAt: true, agent: { select: { id: true, name: true } } },
     });
+
     logger.info(`Property agent updated propertyId=${id} agentId=${agentId}`);
+
     return property;
   } catch (error) {
     logger.error(`Error updating property agent propertyId=${id} ${error}`);

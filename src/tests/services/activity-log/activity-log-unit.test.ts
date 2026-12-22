@@ -3,6 +3,7 @@ const prisma = {
   verificationRequest: { findUnique: jest.fn() },
   activityLog: { create: jest.fn() },
 };
+
 jest.mock("../../../utils/prisma", () => ({ prismaClient: prisma }));
 
 import { AppEventTypes } from "../../../events";

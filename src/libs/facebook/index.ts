@@ -10,8 +10,10 @@ export const facebookGraph = axios.create({
 export function getFacebookAppCredentials() {
   const appId = process.env.FACEBOOK_CLIENT_ID;
   const appSecret = process.env.FACEBOOK_SECRET_KEY;
+
   if (!appId || !appSecret) {
     throw new Error("FACEBOOK_CLIENT_ID and FACEBOOK_SECRET_KEY are required for Facebook sign-in");
   }
+
   return { appId, appSecret };
 }

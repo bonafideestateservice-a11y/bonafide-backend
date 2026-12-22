@@ -9,6 +9,7 @@ let token: string;
 beforeAll(async () => {
   token = (await fx.createUser("ADMIN", "admin")).token;
   const client = await fx.createUser("CLIENT", "client");
+
   await fx.createPaidRequest(client.id);
 });
 afterAll(async () => {
@@ -24,6 +25,7 @@ const get = (query = "") =>
 describe("GET /api/v1/admin/dashboard/analytics", () => {
   it("counts today's payment in this week's chart", async () => {
     const response = await get("?range=this_week");
+
     expect(response.status).toBe(200);
     expect(response.body.points).toHaveLength(7);
     expect(response.body.points.map((p: { label: string }) => p.label)).toEqual([
@@ -36,6 +38,7 @@ describe("GET /api/v1/admin/dashboard/analytics", () => {
       "Sun",
     ]);
     const today = new Date().toISOString().slice(0, 10);
+
     expect(
       response.body.points.find((p: { date: string }) => p.date === today).count,
     ).toBeGreaterThanOrEqual(1);
@@ -43,6 +46,7 @@ describe("GET /api/v1/admin/dashboard/analytics", () => {
 
   it("returns one point per day of the month", async () => {
     const response = await get("?range=this_month");
+
     expect(response.status).toBe(200);
     expect(response.body.points[0].label).toBe("1");
     expect(response.body.points.length).toBeGreaterThanOrEqual(28);
@@ -51,6 +55,7 @@ describe("GET /api/v1/admin/dashboard/analytics", () => {
   it("returns last week without today's payment", async () => {
     const response = await get("?range=last_week");
     const today = new Date().toISOString().slice(0, 10);
+
     expect(response.body.points.some((p: { date: string }) => p.date === today)).toBe(false);
   });
 
@@ -60,6 +65,7 @@ describe("GET /api/v1/admin/dashboard/analytics", () => {
     const response = await request(app)
       .get("/api/v1/admin/dashboard/analytics")
       .set("Authorization", `Bearer ${client.token}`);
+
     expect(response.status).toBe(403);
   });
 });

@@ -27,6 +27,7 @@ describe("postVerificationRequestReportComment (unit)", () => {
 
   it("saves the rating and trimmed comment on the latest report", async () => {
     const ratedAt = new Date("2026-10-08T14:02:11.000Z");
+
     mockedSave.mockResolvedValue({ id: "rep-1", rating: 4, clientComment: "Good", ratedAt });
 
     const { res } = await call({ rating: 4, comment: "  Good  " });
@@ -67,6 +68,7 @@ describe("postVerificationRequestReportComment (unit)", () => {
     [{ rating: 4, comment: "x".repeat(1001) }],
   ])("returns 400 for body %j", async (body) => {
     const { next } = await call(body);
+
     expect(errorStatus(next)).toBe(400);
     expect(mockedFind).not.toHaveBeenCalled();
   });

@@ -10,6 +10,7 @@ let requestId: string;
 beforeAll(async () => {
   client = await fx.createUser("CLIENT", "client");
   const paid = await fx.createPaidRequest(client.id);
+
   requestId = paid.id;
   await prismaClient.verificationRequest.update({
     where: { id: requestId },
@@ -20,6 +21,7 @@ beforeAll(async () => {
     verificationRequestId: requestId,
     verificationTypeId: paid.verificationTypeId,
   };
+
   await prismaClient.notification.create({
     data: {
       ...base,
@@ -78,11 +80,13 @@ describe("GET /api/v1/client/notifications", () => {
 
   it("filters to unread updates", async () => {
     const response = await get("?unreadOnly=true");
+
     expect(response.body.data.map((u: { type: string }) => u.type)).toEqual(["AGENT_ASSIGNED"]);
   });
 
   it("shows nothing from other clients and returns 401 without a token", async () => {
     const other = await fx.createUser("CLIENT", "other");
+
     expect((await get("", other.token)).body.data).toEqual([]);
     expect((await request(app).get("/api/v1/client/notifications")).status).toBe(401);
   });

@@ -30,6 +30,7 @@ export const postVerificationRequest = async (
     }
 
     const body = req.body as CreateVerificationRequestBody;
+
     if (typeof body?.verificationTypeId !== "string" || !body.verificationTypeId.trim()) {
       return next(new BadRequestError("Verification type is required."));
     }
@@ -37,11 +38,13 @@ export const postVerificationRequest = async (
     const verificationType = await findVerificationType({
       id: body.verificationTypeId.trim(),
     });
+
     if (!verificationType) {
       return next(new BadRequestError("Verification type not found."));
     }
 
     const validatedDetails = validateVerificationDetails(body.details, verificationType.slug, true);
+
     if (validatedDetails.error) {
       return next(new BadRequestError(validatedDetails.error));
     }
@@ -49,6 +52,7 @@ export const postVerificationRequest = async (
     if (body.additionalNote !== undefined && typeof body.additionalNote !== "string") {
       return next(new BadRequestError("Additional note must be a string."));
     }
+
     if (body.intendedUse !== undefined && typeof body.intendedUse !== "string") {
       return next(new BadRequestError("Intended use must be a string."));
     }

@@ -22,6 +22,7 @@ beforeAll(async () => {
       role: "ADMIN",
     },
   });
+
   adminUserId = admin.id;
   const client = await prismaClient.user.create({
     data: {
@@ -30,6 +31,7 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   clientUserId = client.id;
   const agentUser = await prismaClient.user.create({
     data: {
@@ -38,6 +40,7 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
   agentToken = generateToken({ id: agentUser.id });
   const service = await prismaClient.service.create({
@@ -46,10 +49,12 @@ beforeAll(async () => {
       slug: `agent-info-service-${suffix}`,
     },
   });
+
   serviceId = service.id;
   const type = await prismaClient.verificationType.create({
     data: { serviceId, name: "Property", slug: `agent-info-type-${suffix}` },
   });
+
   typeId = type.id;
   const verificationRequest = await prismaClient.verificationRequest.create({
     data: {
@@ -58,10 +63,12 @@ beforeAll(async () => {
       details: { propertyAddress: "Lagos" },
     },
   });
+
   requestId = verificationRequest.id;
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Agent Info User", region: "Lagos" },
   });
+
   verificationAgentId = agent.id;
   const assignment = await prismaClient.agentAssignment.create({
     data: {
@@ -70,6 +77,7 @@ beforeAll(async () => {
       progressPercent: 50,
     },
   });
+
   assignmentId = assignment.id;
 });
 
@@ -90,6 +98,7 @@ afterAll(async () => {
 describe("GET /api/v1/admin/agents/me", () => {
   it("requires authentication", async () => {
     const res = await request(app).get("/api/v1/admin/agents/me");
+
     expect(res.status).toBe(401);
   });
 
@@ -97,6 +106,7 @@ describe("GET /api/v1/admin/agents/me", () => {
     const res = await request(app)
       .get("/api/v1/admin/agents/me")
       .set("Authorization", `Bearer ${agentToken}`);
+
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       id: verificationAgentId,

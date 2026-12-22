@@ -25,6 +25,7 @@ export const googleSignIn = async (
 ): Promise<void> => {
   try {
     const idToken = req.body?.idToken;
+
     if (typeof idToken !== "string" || !idToken.trim()) {
       return next(new BadRequestError("idToken is required."));
     }
@@ -55,6 +56,7 @@ export const googleSignIn = async (
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password: _, ...user } = result.user;
+
     res.status(HttpStatusCode.OK).json({
       message: "Login successful.",
       token: generateToken({ id: user.id }),
@@ -63,6 +65,7 @@ export const googleSignIn = async (
     });
   } catch (error) {
     if (error instanceof ApiError) return next(error);
+
     logger.error(`Error during Google sign-in: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }

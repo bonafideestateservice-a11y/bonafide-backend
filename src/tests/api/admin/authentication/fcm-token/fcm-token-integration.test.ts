@@ -31,6 +31,7 @@ describe("POST /api/v1/admin/fcm-token", () => {
     const saved = await prismaClient.fCMToken.findUniqueOrThrow({
       where: { token: `agent-${fx.tag}` },
     });
+
     expect(saved).toMatchObject({ userId: agent.userId, isActive: true });
   });
 

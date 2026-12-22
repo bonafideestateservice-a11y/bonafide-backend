@@ -11,6 +11,7 @@ jest.mock("../../../../../utils/logger", () => ({
 }));
 
 const mockedFind = findPropertyRequest as jest.Mock;
+
 (toPaymentResponse as jest.Mock).mockImplementation((payment) => ({ id: payment.id }));
 const call = () =>
   callHandler(getPropertyPaymentHandler, { params: { id: "r1" }, user: { id: "u1" } });
@@ -21,6 +22,7 @@ describe("getPropertyPaymentHandler (unit)", () => {
   it("returns the payment", async () => {
     mockedFind.mockResolvedValue({ id: "r1", payment: { id: "pay1" } });
     const { res } = await call();
+
     expect(res.json).toHaveBeenCalledWith({ id: "pay1" });
   });
 

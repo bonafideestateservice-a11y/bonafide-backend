@@ -13,7 +13,9 @@ export const markClientNotificationReadHandler = async (
   try {
     const userId = (req as CustomRequest).user?.id as string;
     const { count } = await markInAppNotificationsRead(userId, req.params.id);
+
     if (count === 0) return next(new NotFoundError("Notification not found."));
+
     res.status(HttpStatusCode.OK).json({ id: req.params.id, read: true });
   } catch (error) {
     logger.error(`Error marking client notification read: ${error}`);

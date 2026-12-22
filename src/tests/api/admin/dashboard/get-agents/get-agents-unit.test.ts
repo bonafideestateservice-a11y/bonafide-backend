@@ -32,6 +32,7 @@ describe("getAgentsHandler (unit)", () => {
   it("labels each agent and counts the tabs", async () => {
     const { res } = await callHandler(getAgentsHandler);
     const body = res.json.mock.calls[0][0];
+
     expect(body.data.map((a: { displayStatus: string }) => a.displayStatus)).toEqual([
       "AVAILABLE",
       "BUSY",
@@ -50,6 +51,7 @@ describe("getAgentsHandler (unit)", () => {
     ["busy", "busy"],
   ])("tab=%s shows only %s agents", async (tab, id) => {
     const { res } = await callHandler(getAgentsHandler, { query: { tab } });
+
     expect(res.json.mock.calls[0][0].data.map((a: { id: string }) => a.id)).toEqual([id]);
   });
 
@@ -60,12 +62,14 @@ describe("getAgentsHandler (unit)", () => {
 
   it("rejects an unknown tab", async () => {
     const { next } = await callHandler(getAgentsHandler, { query: { tab: "suspended" } });
+
     expect(errorStatus(next)).toBe(400);
   });
 
   it("returns 500 when the query fails", async () => {
     list.mockRejectedValue(new Error("db down"));
     const { next } = await callHandler(getAgentsHandler);
+
     expect(errorStatus(next)).toBe(500);
   });
 });

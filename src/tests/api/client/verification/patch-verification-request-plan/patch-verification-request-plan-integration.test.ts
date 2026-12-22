@@ -27,6 +27,7 @@ describe("PATCH /api/v1/client/verification-requests/:id/plan (integration, real
       email: testEmail,
       fullName: "Patch Verification Request Plan Test User",
     });
+
     testUserId = user.id;
     authToken = generateToken({ id: user.id });
 
@@ -36,6 +37,7 @@ describe("PATCH /api/v1/client/verification-requests/:id/plan (integration, real
         slug: `patch-plan-service-${testSuffix}`,
       },
     });
+
     serviceId = service.id;
 
     const verificationType = await createVerificationType({
@@ -44,6 +46,7 @@ describe("PATCH /api/v1/client/verification-requests/:id/plan (integration, real
       slug: `patch-plan-property-${testSuffix}`,
       icon: "property",
     });
+
     verificationTypeId = verificationType.id;
 
     const verificationPlan = await createVerificationPlan({
@@ -54,6 +57,7 @@ describe("PATCH /api/v1/client/verification-requests/:id/plan (integration, real
       priceUsdCents: 4500,
       priceNgnKobo: 7200000,
     });
+
     verificationPlanId = verificationPlan.id;
 
     const verificationRequest = await createVerificationRequest({
@@ -65,6 +69,7 @@ describe("PATCH /api/v1/client/verification-requests/:id/plan (integration, real
         propertyAddress: "12 Admiralty Way",
       },
     });
+
     verificationRequestId = verificationRequest.id;
   });
 
@@ -74,11 +79,13 @@ describe("PATCH /api/v1/client/verification-requests/:id/plan (integration, real
         where: { id: verificationRequestId },
       });
     }
+
     if (verificationPlanId) {
       await prismaClient.verificationPlan.delete({
         where: { id: verificationPlanId },
       });
     }
+
     await prismaClient.verificationType.delete({
       where: { id: verificationTypeId },
     });
@@ -125,6 +132,7 @@ describe("PATCH /api/v1/client/verification-requests/:id/plan (integration, real
     const storedRequest = await prismaClient.verificationRequest.findUnique({
       where: { id: verificationRequestId },
     });
+
     expect(storedRequest?.verificationPlanId).toBe(verificationPlanId);
   });
 });

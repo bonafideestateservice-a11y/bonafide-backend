@@ -28,6 +28,7 @@ export const getVerificationRequestCheckoutSummary = async (
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
+
     if (!verificationRequestId) {
       return next(new BadRequestError("Verification request id is required."));
     }
@@ -43,9 +44,11 @@ export const getVerificationRequestCheckoutSummary = async (
         monitoringPlan: true,
       },
     });
+
     if (!request) {
       return next(new NotFoundError("Verification request not found."));
     }
+
     if (!request.verificationTier) {
       return next(new BadRequestError("Select a verification tier before checkout."));
     }
@@ -73,6 +76,7 @@ export const getVerificationRequestCheckoutSummary = async (
     const provider = isNg ? "PAYSTACK" : "STRIPE";
     let checkoutPricing: Awaited<ReturnType<typeof findVerificationCheckoutPricing>> | undefined;
     let paymentUnavailableReason: string | null = null;
+
     try {
       checkoutPricing = await findVerificationCheckoutPricing({
         requestId: verificationRequestId,
@@ -81,6 +85,7 @@ export const getVerificationRequestCheckoutSummary = async (
       });
     } catch (error) {
       if (!(error instanceof PricingRecordError)) throw error;
+
       paymentUnavailableReason = error.message;
     }
 

@@ -47,9 +47,11 @@ export const getVerificationPlansForTypeSlug = async (
         priceNgnKobo: true,
       },
     });
+
     logger.info(
       `Fetched verification plans slug=${verificationTypeSlug} count=${verificationPlans.length}`,
     );
+
     return verificationPlans;
   } catch (error) {
     logger.error(`Error fetching verification plans slug=${verificationTypeSlug} ${error}`);
@@ -64,7 +66,9 @@ export const createVerificationPlan = async (
     const verificationPlan = await prismaClient.verificationPlan.create({
       data,
     });
+
     logger.info(`Verification plan created successfully verificationPlanId=${verificationPlan.id}`);
+
     return verificationPlan;
   } catch (error) {
     logger.error(`Error creating verification plan ${error}`);
@@ -77,7 +81,9 @@ export const getAllVerificationPlans = async (): Promise<VerificationPlan[]> => 
     const verificationPlans = await prismaClient.verificationPlan.findMany({
       orderBy: { createdAt: "desc" },
     });
+
     logger.info(`Fetched all verification plans count=${verificationPlans.length}`);
+
     return verificationPlans;
   } catch (error) {
     logger.error(`Error fetching verification plans ${error}`);
@@ -92,9 +98,11 @@ export const findVerificationPlan = async (
     const verificationPlan = await prismaClient.verificationPlan.findUnique({
       where: unique,
     });
+
     logger.info(
       `Verification plan lookup verificationPlanId=${unique.id} found=${!!verificationPlan}`,
     );
+
     return verificationPlan;
   } catch (error) {
     logger.error(`Error finding verification plan ${error} verificationPlanId=${unique.id}`);
@@ -108,7 +116,9 @@ export const updateVerificationPlan = async (
 ): Promise<VerificationPlan> => {
   try {
     const updated = await prismaClient.verificationPlan.update({ where, data });
+
     logger.info(`Verification plan updated successfully verificationPlanId=${updated.id}`);
+
     return updated;
   } catch (error) {
     logger.error(`Error updating verification plan ${error}`);
@@ -121,7 +131,9 @@ export const deleteVerificationPlan = async (
 ): Promise<VerificationPlan> => {
   try {
     const deleted = await prismaClient.verificationPlan.delete({ where });
+
     logger.info(`Verification plan deleted successfully verificationPlanId=${deleted.id}`);
+
     return deleted;
   } catch (error) {
     logger.error(`Error deleting verification plan ${error}`);

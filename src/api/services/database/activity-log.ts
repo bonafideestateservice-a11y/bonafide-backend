@@ -9,6 +9,7 @@ const agentName = async (id: string) =>
 /** The request, agent and amount an event shows in the admin "Recent activity" feed. */
 const describe = async <K extends PayloadEventType>(type: K, payload: AppEventPayloads[K]) => {
   const p = payload as AppEventPayloads[PayloadEventType] & Record<string, string>;
+
   switch (type) {
     case AppEventTypes.VERIFICATION_REQUEST_CREATED:
       return { verificationRequestId: p.verificationRequestId };
@@ -35,7 +36,9 @@ export const recordActivity = async <K extends PayloadEventType>(
   payload: AppEventPayloads[K],
 ) => {
   const activity = await describe(type, payload);
+
   if (!activity?.verificationRequestId) return;
+
   const request = await prismaClient.verificationRequest.findUnique({
     where: { id: activity.verificationRequestId },
     select: { user: { select: { fullName: true } } },
@@ -43,7 +46,9 @@ export const recordActivity = async <K extends PayloadEventType>(
   const clientName = request?.user.fullName;
   // subjectName keeps its old meaning (the agent on agent events, otherwise the client).
   const subjectName = activity.agentName ?? clientName;
+
   if (!subjectName) return;
+
   await prismaClient.activityLog.create({
     data: {
       type: type as NotificationType,

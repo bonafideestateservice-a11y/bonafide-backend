@@ -10,7 +10,9 @@ export const callHandler = async (
     json: jest.Mock;
   };
   const next = jest.fn() as jest.Mock & NextFunction;
+
   await handler({ query: {}, params: {}, body: {}, ...req } as unknown as Request, res, next);
+
   return { res, next };
 };
 

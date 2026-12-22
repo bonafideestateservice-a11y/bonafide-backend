@@ -25,7 +25,9 @@ export const createPasswordResetToken = async (
         used: false,
       },
     });
+
     logger.info(`Password reset token created id=${token.id} userId=${token.userId}`);
+
     return token;
   } catch (error) {
     logger.error(`Error creating password reset token ${error}`);
@@ -45,7 +47,9 @@ export const findValidResetToken = async (
       },
       include: { user: true },
     });
+
     logger.info(`Password reset token lookup found=${!!token}`);
+
     return token;
   } catch (error) {
     logger.error(`Error finding password reset token ${error}`);
@@ -58,7 +62,9 @@ export const getAllPasswordResetTokens = async (): Promise<PasswordResetToken[]>
     const tokens = await prismaClient.passwordResetToken.findMany({
       orderBy: { createdAt: "desc" },
     });
+
     logger.info(`Fetched all password reset tokens count=${tokens.length}`);
+
     return tokens;
   } catch (error) {
     logger.error(`Error fetching all password reset tokens ${error}`);
@@ -74,7 +80,9 @@ export const getPasswordResetTokensByUser = async (
       where: { userId },
       orderBy: { createdAt: "desc" },
     });
+
     logger.info(`Fetched password reset tokens userId=${userId} count=${tokens.length}`);
+
     return tokens;
   } catch (error) {
     logger.error(`Error fetching password reset tokens for user ${userId}: ${error}`);
@@ -87,7 +95,9 @@ export const findPasswordResetTokenById = async (
 ): Promise<PasswordResetToken | null> => {
   try {
     const token = await prismaClient.passwordResetToken.findUnique({ where: { id } });
+
     logger.info(`Password reset token lookup by id found=${!!token}`);
+
     return token;
   } catch (error) {
     logger.error(`Error finding password reset token by id ${error}`);
@@ -101,7 +111,9 @@ export const markTokenAsUsed = async (id: string): Promise<PasswordResetToken> =
       where: { id },
       data: { used: true },
     });
+
     logger.info(`Password reset token marked as used id=${token.id}`);
+
     return token;
   } catch (error) {
     logger.error(`Error marking password reset token as used ${error}`);
@@ -114,7 +126,9 @@ export const deletePasswordResetToken = async (
 ): Promise<PasswordResetToken> => {
   try {
     const deleted = await prismaClient.passwordResetToken.delete({ where });
+
     logger.info(`Password reset token deleted id=${deleted.id}`);
+
     return deleted;
   } catch (error) {
     logger.error(`Error deleting password reset token ${error}`);

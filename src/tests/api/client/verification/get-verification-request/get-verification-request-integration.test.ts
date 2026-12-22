@@ -27,6 +27,7 @@ describe("GET /api/v1/client/verification-requests/:id (integration, real DB)", 
       email: testEmail,
       fullName: "Get Verification Request Test User",
     });
+
     testUserId = user.id;
     authToken = generateToken({ id: user.id });
 
@@ -36,6 +37,7 @@ describe("GET /api/v1/client/verification-requests/:id (integration, real DB)", 
         slug: `get-verification-request-service-${testSuffix}`,
       },
     });
+
     serviceId = service.id;
 
     const verificationType = await createVerificationType({
@@ -44,6 +46,7 @@ describe("GET /api/v1/client/verification-requests/:id (integration, real DB)", 
       slug: `get-property-verification-${testSuffix}`,
       icon: "property",
     });
+
     verificationTypeId = verificationType.id;
 
     const verificationPlan = await createVerificationPlan({
@@ -54,6 +57,7 @@ describe("GET /api/v1/client/verification-requests/:id (integration, real DB)", 
       priceUsdCents: 4500,
       priceNgnKobo: 7200000,
     });
+
     verificationPlanId = verificationPlan.id;
 
     const verificationRequest = await createVerificationRequest({
@@ -68,6 +72,7 @@ describe("GET /api/v1/client/verification-requests/:id (integration, real DB)", 
       },
       additionalNote: "Inspect the foundation.",
     });
+
     verificationRequestId = verificationRequest.id;
   });
 
@@ -77,11 +82,13 @@ describe("GET /api/v1/client/verification-requests/:id (integration, real DB)", 
         where: { id: verificationRequestId },
       });
     }
+
     if (verificationPlanId) {
       await prismaClient.verificationPlan.delete({
         where: { id: verificationPlanId },
       });
     }
+
     await prismaClient.verificationType.delete({
       where: { id: verificationTypeId },
     });

@@ -22,6 +22,7 @@ beforeAll(async () => {
       role: "ADMIN",
     },
   });
+
   adminId = admin.id;
   const client = await prismaClient.user.create({
     data: {
@@ -30,6 +31,7 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   clientId = client.id;
   const agentUser = await prismaClient.user.create({
     data: {
@@ -38,23 +40,28 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
   agentToken = generateToken({ id: agentUser.id });
   const service = await prismaClient.service.create({
     data: { name: `Stats Service ${suffix}`, slug: `stats-service-${suffix}` },
   });
+
   serviceId = service.id;
   const type = await prismaClient.verificationType.create({
     data: { serviceId, name: "Property", slug: `stats-type-${suffix}` },
   });
+
   typeId = type.id;
   const verificationRequest = await prismaClient.verificationRequest.create({
     data: { userId: clientId, verificationTypeId: typeId, details: {} },
   });
+
   requestId = verificationRequest.id;
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Stats Agent" },
   });
+
   agentId = agent.id;
   const assignment = await prismaClient.agentAssignment.create({
     data: {
@@ -64,6 +71,7 @@ beforeAll(async () => {
       progressPercent: 80,
     },
   });
+
   assignmentId = assignment.id;
 });
 
@@ -84,6 +92,7 @@ describe("GET /api/v1/admin/verification/agents/stats", () => {
     const res = await request(app)
       .get("/api/v1/admin/verification/agents/stats")
       .set("Authorization", `Bearer ${agentToken}`);
+
     expect(res.status).toBe(200);
     expect(res.body).toEqual(
       expect.objectContaining({

@@ -21,6 +21,7 @@ describe("addPropertyFavoriteHandler (unit)", () => {
   it("saves the favorite", async () => {
     mockedVisible.mockResolvedValue(true);
     const { res } = await call();
+
     expect(mockedAdd).toHaveBeenCalledWith("u1", "p1");
     expect(res.json).toHaveBeenCalledWith({ propertyId: "p1", isFavorite: true });
   });
@@ -28,6 +29,7 @@ describe("addPropertyFavoriteHandler (unit)", () => {
   it("returns 404 when the property isn't published", async () => {
     mockedVisible.mockResolvedValue(false);
     const { next } = await call();
+
     expect(errorStatus(next)).toBe(404);
     expect(mockedAdd).not.toHaveBeenCalled();
   });
@@ -35,6 +37,7 @@ describe("addPropertyFavoriteHandler (unit)", () => {
   it("returns 500 when saving fails", async () => {
     mockedVisible.mockRejectedValue(new Error("db down"));
     const { next } = await call();
+
     expect(errorStatus(next)).toBe(500);
   });
 });

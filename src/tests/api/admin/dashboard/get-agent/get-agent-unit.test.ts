@@ -76,6 +76,7 @@ describe("getAgentHandler (unit)", () => {
   ])("suspended=%s with %s jobs is %s", async (suspended, jobs, displayStatus) => {
     mockedProfile.mockResolvedValue(profile(suspended, jobs));
     const { res } = await callHandler(getAgentHandler, { params: { id: "a1" } });
+
     expect(res.json.mock.calls[0][0].displayStatus).toBe(displayStatus);
   });
 

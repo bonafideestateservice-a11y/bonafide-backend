@@ -34,6 +34,7 @@ describe("GET /api/v1/client/services/verification/verification-types (integrati
       description: "Verify property ownership and condition.",
       icon: "property",
     });
+
     createdVerificationTypeIds.push(verificationType.id);
   });
 

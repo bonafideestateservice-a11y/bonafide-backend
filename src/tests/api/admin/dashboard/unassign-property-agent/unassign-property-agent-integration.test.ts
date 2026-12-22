@@ -31,11 +31,13 @@ describe("DELETE /api/v1/admin/properties/:id/assign-agent", () => {
     expect(first.body).toMatchObject({ id: property.id, agent: null });
     expect(second.status).toBe(200);
     const row = await prismaClient.property.findUnique({ where: { id: property.id } });
+
     expect(row?.agentId).toBeNull();
   });
 
   it("returns 404 for deleted and unknown properties and 401 without a token", async () => {
     const deleted = await fx.createProperty({ deletedAt: new Date() });
+
     expect((await unassign(deleted.id)).status).toBe(404);
     expect((await unassign("missing")).status).toBe(404);
     expect(

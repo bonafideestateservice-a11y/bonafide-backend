@@ -20,6 +20,7 @@ let producerConnection: Redis | undefined;
  */
 function getProducerConnection(): Redis {
   producerConnection ??= createRedisConnection({ enableOfflineQueue: false });
+
   return producerConnection;
 }
 

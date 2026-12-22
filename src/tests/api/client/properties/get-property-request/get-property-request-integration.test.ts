@@ -60,6 +60,7 @@ describe("GET /api/v1/client/property-requests/:id", () => {
     const response = await request(app)
       .get(`/api/v1/client/property-requests/${purchase.id}`)
       .set("Authorization", `Bearer ${other.token}`);
+
     expect(response.status).toBe(404);
   });
 });

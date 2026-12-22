@@ -19,13 +19,17 @@ export const payPropertyPaystackHandler = async (
   next: NextFunction,
 ): Promise<void> => {
   const method = req.body?.method as PropertyPaymentMethod;
+
   if (!Object.values(PropertyPaymentMethod).includes(method)) {
     return next(new BadRequestError("method must be CARD or BANK_TRANSFER."));
   }
+
   try {
     const result = await getPayablePayment(req.params.id, userIdOf(req));
     const error = paymentError(result);
+
     if (error || result.kind !== "PAYABLE") return next(error);
+
     const { payment } = result;
 
     // The same checkout is still open: return it rather than starting a second one.
@@ -36,6 +40,7 @@ export const payPropertyPaystackHandler = async (
       payment.checkoutUrl
     ) {
       res.status(HttpStatusCode.OK).json(toPaymentResponse(payment));
+
       return;
     }
 
@@ -52,6 +57,7 @@ export const payPropertyPaystackHandler = async (
       providerRef: session.reference,
       checkoutUrl: session.authorization_url,
     });
+
     res.status(HttpStatusCode.OK).json(toPaymentResponse(started));
   } catch (error) {
     logger.error(`Error starting Paystack property payment: ${error}`);

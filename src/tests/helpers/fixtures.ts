@@ -37,7 +37,9 @@ export const createFixtures = (prefix: string) => {
         countryCode,
       },
     });
+
     userIds.push(user.id);
+
     return { ...user, token: generateToken({ id: user.id }) };
   };
 
@@ -46,18 +48,22 @@ export const createFixtures = (prefix: string) => {
     const agent = await prismaClient.verificationAgent.create({
       data: { userId: user.id, name: user.fullName, region: "Lagos", status },
     });
+
     agentIds.push(agent.id);
+
     return { ...agent, user };
   };
 
   const verificationTypeId = async () => {
     if (typeId) return typeId;
+
     serviceId = (await prismaClient.service.create({ data: { name: tag, slug: tag } })).id;
     typeId = (
       await prismaClient.verificationType.create({
         data: { serviceId, name: "Land Verification", slug: `${tag}-type` },
       })
     ).id;
+
     return typeId;
   };
 
@@ -69,6 +75,7 @@ export const createFixtures = (prefix: string) => {
     const request = await prismaClient.verificationRequest.create({
       data: { userId, verificationTypeId: await verificationTypeId(), status, details: {} },
     });
+
     requestIds.push(request.id);
     const payment = await prismaClient.transaction.create({
       data: {
@@ -79,6 +86,7 @@ export const createFixtures = (prefix: string) => {
         paidAt: new Date(),
       },
     });
+
     return { ...request, paymentId: payment.id };
   };
 
@@ -86,6 +94,7 @@ export const createFixtures = (prefix: string) => {
   const giveOpenJobs = async (agentId: string, clientId: string, count: number) => {
     for (let i = 0; i < count; i += 1) {
       const request = await createPaidRequest(clientId, VerificationStatus.IN_PROGRESS);
+
       await prismaClient.agentAssignment.create({
         data: { verificationRequestId: request.id, agentId, transactionId: request.paymentId },
       });
@@ -99,7 +108,9 @@ export const createFixtures = (prefix: string) => {
     const property = await prismaClient.property.create({
       data: { name: `Property ${tag}`, address: "Lekki, Lagos", isPublished: true, ...data },
     });
+
     propertyIds.push(property.id);
+
     return property;
   };
 
@@ -114,15 +125,19 @@ export const createFixtures = (prefix: string) => {
   ) => {
     const property = await createProperty({ priceAmount: BigInt(85000000) });
     const created = await createPropertyRequest(userId, property.id, type);
+
     if (!created) throw new Error("property not published");
+
     if (status !== PropertyRequestStatus.SUBMITTED) {
       await setPropertyRequestStatus(created.request.id, status, null);
     }
+
     return (await findPropertyRequest({ id: created.request.id }))!;
   };
 
   const cleanup = async () => {
     const byRequest = { verificationRequestId: { in: requestIds } };
+
     await prismaClient.activityLog.deleteMany({ where: byRequest });
     await prismaClient.notification.deleteMany({ where: { userId: { in: userIds } } });
     await prismaClient.verificationChecklistItem.deleteMany({
@@ -134,8 +149,11 @@ export const createFixtures = (prefix: string) => {
     await prismaClient.verificationRequest.deleteMany({ where: { id: { in: requestIds } } });
     await prismaClient.property.deleteMany({ where: { id: { in: propertyIds } } });
     await prismaClient.verificationAgent.deleteMany({ where: { id: { in: agentIds } } });
+
     if (typeId) await prismaClient.verificationType.delete({ where: { id: typeId } });
+
     if (serviceId) await prismaClient.service.delete({ where: { id: serviceId } });
+
     await prismaClient.user.deleteMany({ where: { id: { in: userIds } } });
   };
 

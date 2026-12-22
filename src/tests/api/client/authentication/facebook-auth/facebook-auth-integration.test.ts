@@ -61,6 +61,7 @@ describe("POST /api/v1/client/auth/facebook/token", () => {
     const profileResponse = await request(app)
       .get("/api/v1/client/profile")
       .set("Authorization", `Bearer ${response.body.token}`);
+
     expect(profileResponse.status).toBe(200);
   });
 
@@ -80,6 +81,7 @@ describe("POST /api/v1/client/auth/facebook/token", () => {
 
     expect(response.status).toBe(200);
     const user = await prismaClient.user.findUniqueOrThrow({ where: { email: emails.existing } });
+
     expect(user).toMatchObject({ provider: "facebook", providerId: `fb-existing-${suffix}` });
   });
 

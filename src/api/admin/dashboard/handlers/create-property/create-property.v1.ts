@@ -36,6 +36,7 @@ const upload = multer({
 export const propertyImagesUpload = (req: Request, res: Response, next: NextFunction) =>
   upload(req, res, (error: unknown) => {
     if (!error) return next();
+
     next(error instanceof ApiError ? error : new BadRequestError((error as Error).message));
   });
 
@@ -54,16 +55,20 @@ export const uploadPropertyImages = async (req: Request) => {
     files.coverImage ? uploadImage(files.coverImage[0]) : undefined,
     Promise.all((files.images ?? []).map(uploadImage)),
   ]);
+
   return { cover, images };
 };
 
 /** Optional whole or decimal number from a form field; undefined when blank. */
 const numberField = (value: unknown, name: string, integer: boolean) => {
   if (value === undefined || value === "") return undefined;
+
   const parsed = Number(String(value).replace(/,/g, ""));
+
   if (!Number.isFinite(parsed) || parsed < 0 || (integer && !Number.isInteger(parsed))) {
     throw new BadRequestError(`${name} must be a ${integer ? "whole " : ""}number of 0 or more.`);
   }
+
   return parsed;
 };
 
@@ -81,44 +86,64 @@ export const parsePropertyForm = (body: Record<string, unknown>, partial: boolea
 
   if (required("title")) {
     data.name = text(body.title);
+
     if (!data.name) throw new BadRequestError("title is required.");
   }
+
   if (required("propertyType")) {
     if (!Object.values(PropertyType).includes(body.propertyType as PropertyType)) {
       throw new BadRequestError("propertyType must be HOUSE, APARTMENT, LAND or COMMERCIAL.");
     }
+
     data.propertyType = body.propertyType as PropertyType;
   }
+
   if (required("priceAmount")) {
     const price = numberField(body.priceAmount, "priceAmount", true);
+
     if (price === undefined) throw new BadRequestError("priceAmount is required.");
+
     data.priceAmount = BigInt(price);
   }
+
   if (required("location")) {
     const location = text(body.location);
+
     if (!location) throw new BadRequestError("location is required.");
+
     // "Lekki Phase 1, Lagos": the part after the last comma is the city.
     const comma = location.lastIndexOf(",");
+
     data.address = location;
     data.area = comma === -1 ? location : location.slice(0, comma).trim();
     data.city = comma === -1 ? null : location.slice(comma + 1).trim();
   }
+
   if (sent("description")) data.description = text(body.description) || null;
+
   if (sent("bedrooms")) data.bedrooms = numberField(body.bedrooms, "bedrooms", true) ?? null;
+
   if (sent("bathrooms")) data.bathrooms = numberField(body.bathrooms, "bathrooms", true) ?? null;
+
   if (sent("sizeSqm")) data.sizeSqm = numberField(body.sizeSqm, "sizeSqm", false) ?? null;
+
   if (sent("yearBuilt")) data.yearBuilt = numberField(body.yearBuilt, "yearBuilt", true) ?? null;
+
   if (sent("amenities")) {
     // A single blank value clears the list.
     const amenities = ([] as unknown[]).concat(body.amenities).filter((a) => a !== "");
     const badAmenity = amenities.find(
       (a) => !Object.values(PropertyAmenity).includes(a as PropertyAmenity),
     );
+
     if (badAmenity !== undefined) throw new BadRequestError(`Unknown amenity: ${badAmenity}.`);
+
     data.amenities = amenities as PropertyAmenity[];
   }
+
   if (required("isPublished"))
     data.isPublished = body.isPublished === true || body.isPublished === "true";
+
   return data;
 };
 
@@ -136,12 +161,14 @@ export const createPropertyHandler = async (
       coverImageUrl: cover ?? null,
       imageUrls: images,
     });
+
     await recordPropertyAdded(property, (req as CustomRequest).user?.fullName ?? "Admin").catch(
       (error) => logger.error(`Error recording property activity: ${error}`),
     );
     res.status(HttpStatusCode.CREATED).json(toPropertyResponse(property));
   } catch (error) {
     if (error instanceof BadRequestError) return next(error);
+
     logger.error(`Error creating property: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }

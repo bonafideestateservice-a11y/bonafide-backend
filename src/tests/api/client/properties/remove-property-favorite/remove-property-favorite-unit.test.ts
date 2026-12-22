@@ -17,6 +17,7 @@ describe("removePropertyFavoriteHandler (unit)", () => {
   it("removes the favorite", async () => {
     mockedRemove.mockResolvedValue({ count: 1 });
     const { res } = await call();
+
     expect(mockedRemove).toHaveBeenCalledWith("u1", "p1");
     expect(res.json).toHaveBeenCalledWith({ propertyId: "p1", isFavorite: false });
   });
@@ -24,6 +25,7 @@ describe("removePropertyFavoriteHandler (unit)", () => {
   it("returns 500 when the query fails", async () => {
     mockedRemove.mockRejectedValue(new Error("db down"));
     const { next } = await call();
+
     expect(errorStatus(next)).toBe(500);
   });
 });

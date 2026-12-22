@@ -15,6 +15,7 @@ export const getPropertyDocumentsHandler = async (
     if (!(await propertyRequestExists(req.params.id, userIdOf(req)))) {
       return next(new NotFoundError("Purchase request not found."));
     }
+
     res.status(HttpStatusCode.OK).json(await getGroupedDocuments(req.params.id));
   } catch (error) {
     logger.error(`Error listing purchase documents: ${error}`);

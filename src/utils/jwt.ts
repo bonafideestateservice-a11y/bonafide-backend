@@ -34,13 +34,17 @@ export const generateRefreshToken = () => {
   const refreshToken = crypto.randomBytes(64).toString("hex");
   // Calculate expiry date (default: 7 days from now)
   let expiresInMs = 7 * 24 * 60 * 60 * 1000; // 7 days
+
   if (REFRESH_TOKEN_EXPIRES_IN.endsWith("d")) {
     const days = parseInt(REFRESH_TOKEN_EXPIRES_IN);
+
     if (!isNaN(days)) {
       expiresInMs = days * 24 * 60 * 60 * 1000;
     }
   }
+
   const expiresAt = new Date(Date.now() + expiresInMs);
+
   return { refreshToken, expiresAt };
 };
 
@@ -56,6 +60,7 @@ export const verifyToken = (token: string): Promise<AuthTokenPayload> => {
       },
       (err, decoded) => {
         if (err) return reject(err);
+
         resolve(decoded as AuthTokenPayload);
       },
     );
@@ -65,10 +70,13 @@ export const verifyToken = (token: string): Promise<AuthTokenPayload> => {
 // Extract JWT token from request headers
 export const extractTokenFromHeaders = (req: Request): string | null => {
   const authorizationHeader = req.headers.authorization;
+
   if (authorizationHeader) {
     const token = authorizationHeader.split(" ")[1];
+
     return token;
   }
+
   return null;
 };
 

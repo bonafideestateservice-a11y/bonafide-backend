@@ -24,6 +24,7 @@ describe("GET /api/v1/admin/users/:id", () => {
     const day = 24 * 60 * 60 * 1000;
     // Two paid requests (₦5,000 each); one has a report generated 3 days after assignment.
     const first = await fx.createPaidRequest(client.id);
+
     await fx.createPaidRequest(client.id);
     await prismaClient.transaction.update({
       where: { id: first.paymentId },
@@ -65,6 +66,7 @@ describe("GET /api/v1/admin/users/:id", () => {
 
   it("returns 404 for agents and unknown users", async () => {
     const agent = await fx.createAgent("other");
+
     expect((await get(agent.userId)).status).toBe(404);
     expect((await get("missing")).status).toBe(404);
   });

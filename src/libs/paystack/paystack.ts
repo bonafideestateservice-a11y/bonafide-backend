@@ -36,7 +36,9 @@ async function paystackRequest<T>(
   const response = await axios.request<PaystackResponse<T>>(config).catch((error) => {
     // Keep Paystack's own reason (e.g. "Invalid key") instead of Axios's "status code 401".
     if (!axios.isAxiosError(error) || !error.response) throw error;
+
     const reason = (error.response.data as { message?: string } | undefined)?.message;
+
     throw new Error(
       `Paystack ${method} ${path} failed (${error.response.status})${reason ? `: ${reason}` : ""}`,
     );
@@ -63,6 +65,7 @@ export function paystackPriceOf(plan: { priceNgnKobo: number }) {
  */
 const callbackUrl = () => {
   const serverUrl = process.env.SERVER_URL?.replace(/\/+$/, "");
+
   return serverUrl ? { callback_url: `${serverUrl}/api/v1/webhook/paystack/callback` } : {};
 };
 
@@ -116,6 +119,7 @@ export async function verifyPaystackTransaction(reference: string) {
     metadata: PaymentMetadata;
   }>("GET", `/transaction/verify/${encodeURIComponent(reference)}`);
   const { status, amount, metadata } = data;
+
   return { status, amount, metadata };
 }
 
@@ -203,7 +207,9 @@ async function findPaystackPlanByDescription(description: string): Promise<Payst
   for (let page = 1; ; page += 1) {
     const plans = await listPaystackPlans(page, 100);
     const plan = plans.find((candidate) => candidate.description === description);
+
     if (plan) return plan;
+
     if (plans.length < 100) return null;
   }
 }
@@ -226,11 +232,14 @@ export async function syncPaystackPlan(
   if (!Number.isSafeInteger(params.amount) || params.amount <= 0) {
     throw new Error("Paystack Plan amount must be a positive safe integer");
   }
+
   if (!params.description) throw new Error("Paystack Plan marker is required");
 
   const existing = await findPaystackPlanByDescription(params.description);
+
   if (existing) {
     assertPaystackPlanMatches(existing, params);
+
     return { planCode: existing.plan_code };
   }
 
@@ -241,19 +250,25 @@ export async function syncPaystackPlan(
     currency: "NGN",
     description: params.description,
   });
+
   if (
     created.amount === undefined ||
     created.currency === undefined ||
     created.interval === undefined
   ) {
     const createdPlan = await findPaystackPlanByDescription(params.description);
+
     if (!createdPlan) {
       throw new Error("Paystack Plan was created but could not be verified");
     }
+
     assertPaystackPlanMatches(createdPlan, params);
+
     return { planCode: createdPlan.plan_code };
   }
+
   assertPaystackPlanMatches(created, params);
+
   return { planCode: created.plan_code };
 }
 

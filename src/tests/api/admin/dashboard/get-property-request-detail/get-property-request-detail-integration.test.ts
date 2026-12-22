@@ -21,6 +21,7 @@ describe("GET /api/v1/admin/property-requests/:id", () => {
         .set("Authorization", `Bearer ${admin.token}`);
 
     const response = await get(purchase.id);
+
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
       id: purchase.id,

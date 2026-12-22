@@ -34,6 +34,7 @@ beforeAll(async () => {
       role: "ADMIN",
     },
   });
+
   adminId = admin.id;
   adminToken = generateToken({ id: admin.id });
 
@@ -44,6 +45,7 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   clientId = client.id;
 
   const agentUser = await prismaClient.user.create({
@@ -53,6 +55,7 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
 
   const service = await prismaClient.service.create({
@@ -61,6 +64,7 @@ beforeAll(async () => {
       slug: `dashboard-stats-service-${suffix}`,
     },
   });
+
   serviceId = service.id;
 
   const type = await prismaClient.verificationType.create({
@@ -70,6 +74,7 @@ beforeAll(async () => {
       slug: `dashboard-stats-type-${suffix}`,
     },
   });
+
   typeId = type.id;
 
   const verificationRequest = await prismaClient.verificationRequest.create({
@@ -80,11 +85,13 @@ beforeAll(async () => {
       details: { propertyType: "RESIDENTIAL", propertyAddress: "Lagos, Nigeria" },
     },
   });
+
   requestId = verificationRequest.id;
 
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Dashboard Stats Agent", status: "ACTIVE" },
   });
+
   agentId = agent.id;
 
   const property = await prismaClient.property.create({
@@ -94,14 +101,17 @@ beforeAll(async () => {
       status: "VERIFIED",
     },
   });
+
   propertyId = property.id;
 });
 
 afterAll(async () => {
   if (!adminId) {
     await prismaClient.$disconnect();
+
     return;
   }
+
   await prismaClient.property.delete({ where: { id: propertyId } });
   await prismaClient.verificationRequest.delete({ where: { id: requestId } });
   await prismaClient.verificationAgent.delete({ where: { id: agentId } });
@@ -114,6 +124,7 @@ afterAll(async () => {
 describe("GET /api/v1/admin/dashboard/stats", () => {
   it("requires authentication", async () => {
     const res = await request(app).get("/api/v1/admin/dashboard/stats");
+
     expect(res.status).toBe(401);
   });
 
@@ -122,6 +133,7 @@ describe("GET /api/v1/admin/dashboard/stats", () => {
     const res = await request(app)
       .get("/api/v1/admin/dashboard/stats")
       .set("Authorization", `Bearer ${clientToken}`);
+
     expect(res.status).toBe(403);
   });
 

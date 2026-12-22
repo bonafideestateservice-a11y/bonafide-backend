@@ -33,6 +33,7 @@ describe("GET /api/v1/client/verification-requests/:id/report/full (integration,
       email: testEmail,
       fullName: "Full Report Test User",
     });
+
     testUserId = user.id;
 
     const service = await prismaClient.service.create({
@@ -41,6 +42,7 @@ describe("GET /api/v1/client/verification-requests/:id/report/full (integration,
         slug: `full-report-service-${testSuffix}`,
       },
     });
+
     serviceId = service.id;
 
     const verificationType = await createVerificationType({
@@ -49,6 +51,7 @@ describe("GET /api/v1/client/verification-requests/:id/report/full (integration,
       slug: `full-report-property-verification-${testSuffix}`,
       icon: "property",
     });
+
     verificationTypeId = verificationType.id;
 
     const verificationPlan = await createVerificationPlan({
@@ -59,6 +62,7 @@ describe("GET /api/v1/client/verification-requests/:id/report/full (integration,
       priceUsdCents: 4500,
       priceNgnKobo: 7200000,
     });
+
     verificationPlanId = verificationPlan.id;
 
     const verificationRequest = await createVerificationRequest({
@@ -74,6 +78,7 @@ describe("GET /api/v1/client/verification-requests/:id/report/full (integration,
         builtYear: "2015",
       },
     });
+
     verificationRequestId = verificationRequest.id;
 
     // Create an agent user and agent profile
@@ -84,6 +89,7 @@ describe("GET /api/v1/client/verification-requests/:id/report/full (integration,
         role: "AGENT",
       },
     });
+
     agentUserId = agentUser.id;
 
     const agent = await prismaClient.verificationAgent.create({
@@ -148,6 +154,7 @@ describe("GET /api/v1/client/verification-requests/:id/report/full (integration,
         reviewStatus: "APPROVED",
       },
     });
+
     verificationReportId = report.id;
     await prismaClient.document.create({
       data: {
@@ -168,6 +175,7 @@ describe("GET /api/v1/client/verification-requests/:id/report/full (integration,
         where: { id: verificationReportId },
       });
     }
+
     // Delete documents first
     await prismaClient.document.deleteMany({
       where: { verificationRequestId },
@@ -184,24 +192,29 @@ describe("GET /api/v1/client/verification-requests/:id/report/full (integration,
     await prismaClient.agentAssignment.deleteMany({
       where: { verificationRequestId },
     });
+
     if (verificationRequestId) {
       await prismaClient.verificationRequest.delete({
         where: { id: verificationRequestId },
       });
     }
+
     if (verificationPlanId) {
       await prismaClient.verificationPlan.delete({
         where: { id: verificationPlanId },
       });
     }
+
     if (verificationTypeId) {
       await prismaClient.verificationType.delete({
         where: { id: verificationTypeId },
       });
     }
+
     if (serviceId) {
       await prismaClient.service.delete({ where: { id: serviceId } });
     }
+
     if (testUserId) {
       await deleteClient({ id: testUserId });
     }
@@ -219,6 +232,7 @@ describe("GET /api/v1/client/verification-requests/:id/report/full (integration,
 
   it("returns 401 without a token", async () => {
     const res = await request(app).get(endpoint());
+
     expect(res.status).toBe(401);
   });
 
@@ -228,12 +242,14 @@ describe("GET /api/v1/client/verification-requests/:id/report/full (integration,
       fullName: "Other Client",
     });
     const res = await get(endpoint(), other.id);
+
     await deleteClient({ id: other.id });
     expect(res.status).toBe(403);
   });
 
   it("returns the client's details and their feedback once left", async () => {
     const before = await get(endpoint());
+
     expect(before.body.data.client).toEqual({
       name: "Full Report Test User",
       phone: null,
@@ -247,11 +263,13 @@ describe("GET /api/v1/client/verification-requests/:id/report/full (integration,
       .send({ rating: 5, comment: "Great report" });
 
     const after = await get(endpoint());
+
     expect(after.body.data.feedback).toMatchObject({ rating: 5, comment: "Great report" });
   });
 
   it("returns 404 for a non-existent request id", async () => {
     const res = await get(`/api/v1/client/verification-requests/req-99999/report/full`);
+
     expect(res.status).toBe(404);
   });
 

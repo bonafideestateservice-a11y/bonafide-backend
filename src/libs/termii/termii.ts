@@ -66,6 +66,7 @@ export async function verifyWithTermii(
         },
       },
     );
+
     return response.data as TermiiVerifyResponse;
   } catch (error) {
     return {

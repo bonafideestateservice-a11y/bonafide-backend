@@ -27,6 +27,7 @@ describe("GET /api/v1/client/verification-requests/reports-summary (integration,
       email: testEmail,
       fullName: "Verification Report Test User",
     });
+
     testUserId = user.id;
     authToken = generateToken({ id: user.id });
 
@@ -36,6 +37,7 @@ describe("GET /api/v1/client/verification-requests/reports-summary (integration,
         slug: `report-verification-${testSuffix}`,
       },
     });
+
     serviceId = service.id;
 
     const verificationType = await createVerificationType({
@@ -44,6 +46,7 @@ describe("GET /api/v1/client/verification-requests/reports-summary (integration,
       slug: `report-verification-type-${testSuffix}`,
       icon: "building",
     });
+
     verificationTypeId = verificationType.id;
 
     const verificationRequest = await createVerificationRequest({
@@ -52,6 +55,7 @@ describe("GET /api/v1/client/verification-requests/reports-summary (integration,
       status: "COMPLETED",
       details: { propertyName: "Ikoyi Residential Project" },
     });
+
     verificationRequestId = verificationRequest.id;
 
     const agentUser = await prismaClient.user.create({
@@ -61,6 +65,7 @@ describe("GET /api/v1/client/verification-requests/reports-summary (integration,
         role: "AGENT",
       },
     });
+
     agentUserId = agentUser.id;
 
     const verificationAgent = await prismaClient.verificationAgent.create({
@@ -69,6 +74,7 @@ describe("GET /api/v1/client/verification-requests/reports-summary (integration,
         name: "Verification Report Agent",
       },
     });
+
     verificationAgentId = verificationAgent.id;
 
     const verificationReport = await createVerificationReport({
@@ -76,6 +82,7 @@ describe("GET /api/v1/client/verification-requests/reports-summary (integration,
       submittedByAgentId: verificationAgentId,
       summary: "Report ready",
     });
+
     verificationReportId = verificationReport.id;
   });
 

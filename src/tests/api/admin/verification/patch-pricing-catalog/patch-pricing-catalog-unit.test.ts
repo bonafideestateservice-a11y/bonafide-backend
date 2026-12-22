@@ -26,6 +26,7 @@ const makeResponse = () => {
     status: jest.fn().mockReturnThis(),
     json: jest.fn(),
   };
+
   return res as unknown as Response & typeof res;
 };
 
@@ -134,6 +135,7 @@ describe("admin pricing catalogue provider sync", () => {
       { activate: false },
     );
     const activation = mockActivateBatch.mock.calls[0][0];
+
     expect(activation.pricingSettings.usdToNgnRate.toString()).toBe("1600");
     expect(activation.pricingSettings.updatedById).toBe("admin_1");
     expect(next).not.toHaveBeenCalled();

@@ -11,9 +11,13 @@ export const getProfile = async (
 ): Promise<void> => {
   try {
     const userId = (req as CustomRequest).user?.id;
+
     if (!userId) return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
+
     const profile = await getClientProfile(userId);
+
     if (!profile) return next(new NotFoundError("Profile not found."));
+
     res.status(HttpStatusCode.OK).json(profile);
   } catch (error) {
     logger.error(`Error getting client profile: ${error}`);

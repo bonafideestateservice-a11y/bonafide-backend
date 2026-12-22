@@ -1,4 +1,5 @@
 const uploadPrivateDocument = jest.fn();
+
 jest.mock("../../../../../libs/cloudinary/documents", () => ({
   uploadPrivateDocument,
   signedDocumentLinks: (file: { publicId: string }) => ({
@@ -25,6 +26,7 @@ describe("GET /api/v1/admin/property-requests/:id/documents", () => {
     const admin = await fx.createUser("ADMIN", "admin");
     const client = await fx.createUser("CLIENT", "client");
     const purchase = await fx.createPurchase(client.id, "IN_PROGRESS");
+
     await prismaClient.propertyRequestDocument.create({
       data: {
         requestId: purchase.id,
@@ -44,6 +46,7 @@ describe("GET /api/v1/admin/property-requests/:id/documents", () => {
         .set("Authorization", `Bearer ${token}`);
 
     const response = await get(admin.token);
+
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       available: [],

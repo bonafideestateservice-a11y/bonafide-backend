@@ -70,6 +70,7 @@ describe("POST /api/v1/client/auth/google/token", () => {
     const profileResponse = await request(app)
       .get("/api/v1/client/profile")
       .set("Authorization", `Bearer ${response.body.token}`);
+
     expect(profileResponse.status).toBe(200);
     expect(profileResponse.body.countryCode).toBeNull();
 
@@ -77,6 +78,7 @@ describe("POST /api/v1/client/auth/google/token", () => {
       .patch("/api/v1/client/profile")
       .set("Authorization", `Bearer ${response.body.token}`)
       .send({ countryCode: "NG" });
+
     expect(countryResponse.status).toBe(200);
     expect(countryResponse.body.countryCode).toBe("NG");
   });
@@ -98,6 +100,7 @@ describe("POST /api/v1/client/auth/google/token", () => {
 
     expect(response.status).toBe(409);
     const user = await prismaClient.user.findUniqueOrThrow({ where: { email: emails.existing } });
+
     expect(user.providerId).toBeNull();
   });
 
@@ -108,6 +111,7 @@ describe("POST /api/v1/client/auth/google/token", () => {
 
     expect(response.status).toBe(200);
     const user = await prismaClient.user.findUniqueOrThrow({ where: { email: emails.existing } });
+
     expect(user).toMatchObject({
       provider: "google",
       providerId: `g-existing-${suffix}`,
@@ -122,6 +126,7 @@ describe("POST /api/v1/client/auth/google/token", () => {
 
     expect(response.status).toBe(403);
     const admin = await prismaClient.user.findUniqueOrThrow({ where: { email: emails.admin } });
+
     expect(admin.providerId).toBeNull();
   });
 

@@ -36,6 +36,7 @@ export const postVerificationDocuments = async (
     }
 
     const verificationRequestId = req.params.id;
+
     if (!verificationRequestId?.trim()) {
       return next(new BadRequestError("Verification request id is required."));
     }

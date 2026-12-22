@@ -1,4 +1,5 @@
 const uploadPrivateDocument = jest.fn();
+
 jest.mock("../../../../../libs/cloudinary/documents", () => ({
   uploadPrivateDocument,
   signedDocumentLinks: (file: { publicId: string }) => ({
@@ -47,6 +48,7 @@ describe("POST /api/v1/admin/property-requests/:id/documents", () => {
     const seen = await request(app)
       .get(`/api/v1/client/property-requests/${purchase.id}/documents`)
       .set("Authorization", `Bearer ${client.token}`);
+
     expect(seen.body.available.map((d: { name: string }) => d.name)).toEqual([
       "Property purchase document",
     ]);
@@ -60,8 +62,10 @@ describe("POST /api/v1/admin/property-requests/:id/documents", () => {
         .post(`/api/v1/admin/property-requests/${id}/documents`)
         .set("Authorization", `Bearer ${token}`)
         .attach("file", Buffer.from("%PDF"), { filename: "a.pdf", contentType: "application/pdf" });
+
     expect((await send("missing", admin.token)).status).toBe(404);
     const purchase = await fx.createPurchase(client.id, "SUBMITTED");
+
     expect((await send(purchase.id, client.token)).status).toBe(403);
   });
 });

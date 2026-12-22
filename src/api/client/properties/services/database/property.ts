@@ -46,6 +46,7 @@ export const getPropertyLocations = async () => {
     },
     orderBy: [{ city: "asc" }, { area: "asc" }],
   });
+
   return rows.map(({ area, city }) => ({
     area,
     city,

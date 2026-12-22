@@ -22,6 +22,7 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
   agentToken = generateToken({ id: agentUser.id });
   const client = await prismaClient.user.create({
@@ -31,14 +32,17 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   clientId = client.id;
   const service = await prismaClient.service.create({
     data: { name: `Update Service ${suffix}`, slug: `update-service-${suffix}` },
   });
+
   serviceId = service.id;
   const type = await prismaClient.verificationType.create({
     data: { serviceId, name: "Property", slug: `update-type-${suffix}` },
   });
+
   verificationTypeId = type.id;
   const verificationRequest = await prismaClient.verificationRequest.create({
     data: {
@@ -48,25 +52,31 @@ beforeAll(async () => {
       details: { propertyAddress: "Lagos" },
     },
   });
+
   verificationRequestId = verificationRequest.id;
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Update Assignment Agent" },
   });
+
   agentId = agent.id;
   const assignment = await prismaClient.agentAssignment.create({
     data: { verificationRequestId, agentId, status: "ACCEPTED" },
   });
+
   assignmentId = assignment.id;
   const checklistItem = await prismaClient.verificationChecklistItem.create({
     data: { agentAssignmentId: assignmentId, label: "Front view", sortOrder: 0 },
   });
+
   checklistItemId = checklistItem.id;
 });
 
 afterAll(async () => {
   await prismaClient.document.deleteMany({ where: { verificationRequestId } });
   // Checklist items no longer cascade with their assignment.
-  await prismaClient.verificationChecklistItem.deleteMany({ where: { agentAssignmentId: assignmentId } });
+  await prismaClient.verificationChecklistItem.deleteMany({
+    where: { agentAssignmentId: assignmentId },
+  });
   await prismaClient.agentAssignment.delete({ where: { id: assignmentId } });
   await prismaClient.verificationRequest.delete({ where: { id: verificationRequestId } });
   await prismaClient.verificationAgent.delete({ where: { id: agentId } });
@@ -117,6 +127,7 @@ describe("Agent assignment update endpoints", () => {
       .send({ additionalNotes: { source: "inspection", tags: ["follow-up"] } });
 
     const serializedNotes = '{"source":"inspection","tags":["follow-up"]}';
+
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ id: assignmentId, additionalNotes: serializedNotes });
     await expect(

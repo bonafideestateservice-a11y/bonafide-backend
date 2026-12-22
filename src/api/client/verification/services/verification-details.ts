@@ -22,9 +22,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const requiredString = (details: Record<string, unknown>, field: string): string | undefined => {
   const value = details[field];
+
   if (typeof value !== "string" || !value.trim()) {
     return undefined;
   }
+
   return value.trim();
 };
 
@@ -45,14 +47,17 @@ export const validateVerificationDetails = (
         : ["propertyType", "propertyAddress"];
 
   const normalized: Record<string, string> = {};
+
   for (const field of fields) {
     if (requireAllFields || details[field] !== undefined) {
       const value = requiredString(details, field);
+
       if (!value) {
         return {
           error: `${field} is required and must be a non-empty string.`,
         };
       }
+
       normalized[field] = value;
     }
   }
@@ -63,9 +68,11 @@ export const validateVerificationDetails = (
   ) {
     if (details.propertyName !== undefined) {
       const value = requiredString(details, "propertyName");
+
       if (!value) {
         return { error: "propertyName must be a non-empty string." };
       }
+
       normalized.propertyName = value;
     }
   }

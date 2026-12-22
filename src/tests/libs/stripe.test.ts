@@ -3,6 +3,7 @@ const mockProductCreate = jest.fn();
 const mockProductRetrieve = jest.fn();
 const mockPriceList = jest.fn();
 const mockPriceCreate = jest.fn();
+
 jest.mock("../../libs/stripe/index", () => ({
   getStripeClient: () => ({
     checkout: { sessions: { create } },
@@ -20,6 +21,7 @@ import {
 
 describe("Stripe checkout redirects", () => {
   const env = { ...process.env };
+
   beforeEach(() => {
     jest.clearAllMocks();
     create.mockResolvedValue({ id: "cs_1", url: "https://checkout.stripe.com/c/cs_1" });
@@ -94,6 +96,7 @@ describe("Stripe checkout redirects", () => {
       currency: "USD",
       recurring: { interval: "month", intervalCount: 3 },
     };
+
     mockPriceCreate.mockResolvedValue({
       id: "price_monitoring_v1",
       product: "prod_basic",
@@ -147,6 +150,7 @@ describe("Stripe checkout redirects", () => {
       active: true,
       recurring: null,
     };
+
     mockPriceList.mockResolvedValueOnce({ data: [matchingPrice] });
     await expect(syncStripePrice(params)).resolves.toEqual({
       productId: "prod_basic",

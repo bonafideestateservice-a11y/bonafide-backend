@@ -35,6 +35,7 @@ function buildMockReqRes(body: Record<string, unknown> = {}) {
   const req = { user: { id: "client-1" }, body } as unknown as Request;
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -47,8 +48,10 @@ describe("client profile handlers (unit)", () => {
 
   it("gets the client profile", async () => {
     const profile = { id: "client-1", fullName: "Client User" };
+
     mockedGetProfile.mockResolvedValue(profile);
     const { req, res, next } = buildMockReqRes();
+
     await getProfile(req, res, next);
     expect(res.status).toHaveBeenCalledWith(HttpStatusCode.OK);
     expect(res.json).toHaveBeenCalledWith(profile);
@@ -56,8 +59,10 @@ describe("client profile handlers (unit)", () => {
 
   it("updates client profile fields", async () => {
     const profile = { id: "client-1", fullName: "Updated Client" };
+
     mockedUpdateProfile.mockResolvedValue(profile);
     const { req, res, next } = buildMockReqRes({ fullName: " Updated Client ", location: "Lagos" });
+
     await updateProfile(req, res, next);
     expect(mockedUpdateProfile).toHaveBeenCalledWith("client-1", {
       fullName: "Updated Client",
@@ -93,11 +98,13 @@ describe("client profile handlers (unit)", () => {
 
   it("changes the client email after password confirmation", async () => {
     const profile = { id: "client-1", email: "new@example.com" };
+
     mockedUpdateEmail.mockResolvedValue(profile);
     const { req, res, next } = buildMockReqRes({
       newEmail: "NEW@example.com",
       password: "CorrectPass123",
     });
+
     await changeEmail(req, res, next);
     expect(mockedUpdateEmail).toHaveBeenCalledWith("client-1", "new@example.com");
     expect(res.status).toHaveBeenCalledWith(HttpStatusCode.OK);
@@ -105,6 +112,7 @@ describe("client profile handlers (unit)", () => {
 
   it("rejects a profile update with no changes", async () => {
     const { req, res, next } = buildMockReqRes();
+
     await updateProfile(req, res, next);
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: HttpStatusCode.BAD_REQUEST }),

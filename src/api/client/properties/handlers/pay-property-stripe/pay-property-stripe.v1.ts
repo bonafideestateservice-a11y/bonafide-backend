@@ -19,7 +19,9 @@ export const payPropertyStripeHandler = async (
   try {
     const result = await getPayablePayment(req.params.id, userIdOf(req));
     const error = paymentError(result);
+
     if (error || result.kind !== "PAYABLE") return next(error);
+
     const { payment } = result;
 
     if (payment.amountInKobo > BigInt(STRIPE_MAX_AMOUNT)) {
@@ -29,6 +31,7 @@ export const payPropertyStripeHandler = async (
         ),
       );
     }
+
     // The same checkout is still open: return it rather than starting a second one.
     if (
       payment.status === PropertyPaymentStatus.PROCESSING &&
@@ -36,6 +39,7 @@ export const payPropertyStripeHandler = async (
       payment.checkoutUrl
     ) {
       res.status(HttpStatusCode.OK).json(toPaymentResponse(payment));
+
       return;
     }
 
@@ -45,13 +49,16 @@ export const payPropertyStripeHandler = async (
       name: `${result.propertyName} (${payment.reference})`,
       metadata: { kind: "property_payment", propertyPaymentId: payment.id },
     });
+
     if (!session.url) throw new Error("Stripe returned no checkout URL");
+
     const started = await startPropertyPaymentCheckout(payment.id, {
       provider: PaymentProvider.STRIPE,
       method: PropertyPaymentMethod.CARD,
       providerRef: session.id,
       checkoutUrl: session.url,
     });
+
     res.status(HttpStatusCode.OK).json(toPaymentResponse(started));
   } catch (error) {
     logger.error(`Error starting Stripe property payment: ${error}`);

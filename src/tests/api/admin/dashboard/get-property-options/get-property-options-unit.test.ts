@@ -7,6 +7,7 @@ describe("getPropertyOptionsHandler (unit)", () => {
 
     expect(res.status).toHaveBeenCalledWith(200);
     const body = res.json.mock.calls[0][0];
+
     expect(body.types).toEqual([
       { value: "HOUSE", label: "House" },
       { value: "APARTMENT", label: "Apartment" },

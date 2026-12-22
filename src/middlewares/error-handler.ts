@@ -23,17 +23,23 @@ export const errorHandler = (error: Error, _req: Request, res: Response, _next: 
   // Log lines are tagged with the request's method and path by the request context.
   if (error instanceof ApiError) {
     logger.warn(`${error.statusCode} ${error.message}`);
+
     return send(error.statusCode, error.message);
   }
+
   if (isMalformedJson(error)) {
     logger.warn(`400 Request body is not valid JSON: ${error.message}`);
+
     return send(HttpStatusCode.BAD_REQUEST, "Request body is not valid JSON.");
   }
+
   if (error instanceof MulterError) {
     logger.warn(`400 Upload rejected: ${error.message} (field: ${error.field ?? "unknown"})`);
+
     return send(HttpStatusCode.BAD_REQUEST, `${error.message}.`);
   }
 
   logger.error(`500 Unhandled error: ${error.stack ?? error.message}`);
+
   return send(HttpStatusCode.INTERNAL_SERVER, "Internal server error");
 };

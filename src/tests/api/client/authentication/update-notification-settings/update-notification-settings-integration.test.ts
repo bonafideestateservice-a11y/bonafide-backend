@@ -9,6 +9,7 @@ import { prismaClient } from "../../../../../utils/prisma";
 import { generateToken } from "../../../../../utils/jwt";
 
 const app = express();
+
 app.use(express.json());
 app.use("/api/v1/client", clientAuthenticationRoutes);
 
@@ -22,6 +23,7 @@ describe("Client notification settings endpoint (integration, real DB)", () => {
       email: `client-notification-settings-${suffix}@example.com`,
       fullName: "Client Notification Settings",
     });
+
     userId = user.id;
     token = generateToken({ id: user.id });
   });

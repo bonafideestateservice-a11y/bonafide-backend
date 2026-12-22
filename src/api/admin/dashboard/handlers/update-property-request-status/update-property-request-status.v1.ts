@@ -25,6 +25,7 @@ export const updatePropertyRequestStatusHandler = async (
   next: NextFunction,
 ): Promise<void> => {
   const { status, note } = req.body ?? {};
+
   if (!Object.values(PropertyRequestStatus).includes(status)) {
     return next(
       new BadRequestError(
@@ -32,15 +33,20 @@ export const updatePropertyRequestStatusHandler = async (
       ),
     );
   }
+
   if (note !== undefined && note !== null && typeof note !== "string") {
     return next(new BadRequestError("note must be a string."));
   }
+
   const text = typeof note === "string" ? note.trim() : "";
+
   if (text.length > MAX_NOTE_LENGTH) {
     return next(new BadRequestError(`note must be at most ${MAX_NOTE_LENGTH} characters.`));
   }
+
   try {
     const result = await setPropertyRequestStatus(req.params.id, status, text || null);
+
     switch (result.kind) {
       case "NOT_FOUND":
         return next(new NotFoundError("Property request not found."));

@@ -16,8 +16,10 @@ describe("getPropertyRequestsHandler (unit)", () => {
 
   it("lists only the client's requests, filtered", async () => {
     const page = { data: [], meta: { page: 1 } };
+
     mockedList.mockResolvedValue(page);
     const { res } = await call({ type: "PURCHASE", status: "IN_PROGRESS", page: "2", limit: "5" });
+
     expect(mockedList).toHaveBeenCalledWith(
       { userId: "u1", type: "PURCHASE", status: "IN_PROGRESS" },
       2,

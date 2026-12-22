@@ -12,14 +12,17 @@ export const startVerification = async (
 ): Promise<void> => {
   try {
     const userId = (req as CustomRequest).user?.id;
+
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
 
     const agent = await getVerificationAgentByUserId(userId);
+
     if (!agent) return next(new NotFoundError("Verification agent not found."));
 
     const assignment = await startAssignment(agent.id, req.params.id);
+
     if (!assignment) return next(new NotFoundError("Assignment not found."));
 
     res.status(HttpStatusCode.OK).json(assignment);

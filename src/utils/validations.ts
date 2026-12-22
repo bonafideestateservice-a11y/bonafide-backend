@@ -22,5 +22,6 @@ export const parsePaging = (
   const page = query.page === undefined ? 1 : Number(query.page);
   const limit = query.limit === undefined ? defaultLimit : Number(query.limit);
   const valid = (n: number) => Number.isInteger(n) && n >= 1;
+
   return valid(page) && valid(limit) && limit <= 100 ? { page, limit } : null;
 };

@@ -22,10 +22,13 @@ export const getNotificationsHandler = async (
   next: NextFunction,
 ): Promise<void> => {
   const paging = parsePaging(req.query);
+
   if (!paging)
     return next(new BadRequestError("page and limit must be positive integers (limit ≤ 100)."));
+
   try {
     const unreadOnly = req.query.unreadOnly === "true";
+
     res
       .status(HttpStatusCode.OK)
       .json(await getInAppNotifications(userIdOf(req), { ...paging, unreadOnly }));
@@ -42,7 +45,9 @@ export const markNotificationReadHandler = async (
 ): Promise<void> => {
   try {
     const { count } = await markInAppNotificationsRead(userIdOf(req), req.params.id);
+
     if (count === 0) return next(new NotFoundError("Notification not found."));
+
     res.status(HttpStatusCode.OK).json({ id: req.params.id, read: true });
   } catch (error) {
     logger.error(`Error marking notification read: ${error}`);
@@ -57,6 +62,7 @@ export const markAllNotificationsReadHandler = async (
 ): Promise<void> => {
   try {
     const { count } = await markInAppNotificationsRead(userIdOf(req));
+
     res.status(HttpStatusCode.OK).json({ updated: count });
   } catch (error) {
     logger.error(`Error marking notifications read: ${error}`);

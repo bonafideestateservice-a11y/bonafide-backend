@@ -3,6 +3,7 @@ jest.mock("../../../../libs/stripe", () => {
   const stripeModule = jest.requireActual("stripe");
   const Stripe = stripeModule.default ?? stripeModule;
   const client = new Stripe("sk_test_integration");
+
   return { getStripeClient: () => ({ webhooks: client.webhooks }) };
 });
 
@@ -16,6 +17,7 @@ import { createFixtures } from "../../../helpers/fixtures";
 
 const PAYSTACK_SECRET = "sk_test_property_webhooks";
 const STRIPE_SECRET = "whsec_property_webhooks";
+
 process.env.PAYSTACK_SECRET_KEY = PAYSTACK_SECRET;
 process.env.STRIPE_WEBHOOK_SECRET = STRIPE_SECRET;
 
@@ -39,6 +41,7 @@ const notificationsFor = (userId: string, type: string, paymentReference: string
       meta: { path: ["paymentReference"], equals: paymentReference },
     },
   });
+
 afterAll(async () => {
   await fx.cleanup();
   await prismaClient.$disconnect();
@@ -54,6 +57,7 @@ const paystack = (event: string, paymentId: string, reference: string, amount = 
       metadata: { kind: "property_payment", propertyPaymentId: paymentId },
     },
   });
+
   return request(app)
     .post("/api/v1/webhook/paystack")
     .set("Content-Type", "application/json")
@@ -81,6 +85,7 @@ const stripe = (type: string, paymentId: string, sessionId: string, extra = {}) 
       },
     },
   });
+
   return request(app)
     .post("/api/v1/webhook/stripe")
     .set("Content-Type", "application/json")
@@ -94,11 +99,13 @@ const stripe = (type: string, paymentId: string, sessionId: string, extra = {}) 
 /** A purchase in progress whose payment is PROCESSING with the given provider reference. */
 const processing = async (providerRef: string, provider: "PAYSTACK" | "STRIPE" = "PAYSTACK") => {
   const purchase = await fx.createPurchase(clientId);
+
   return prismaClient.propertyPayment.update({
     where: { requestId: purchase.id },
     data: { status: "PROCESSING", provider, method: "CARD", providerRef, checkoutUrl: "https://x" },
   });
 };
+
 const reload = (id: string) =>
   prismaClient.propertyPayment.findUniqueOrThrow({
     where: { id },
@@ -113,6 +120,7 @@ describe("property payment webhooks", () => {
     expect((await paystack("charge.success", payment.id, `ps_ok_${fx.tag}`)).status).toBe(200);
 
     const after = await reload(payment.id);
+
     expect(after).toMatchObject({
       status: "SUCCESSFUL",
       provider: "PAYSTACK",
@@ -127,6 +135,7 @@ describe("property payment webhooks", () => {
       "PROPERTY_PAYMENT_RECEIVED",
       payment.reference,
     );
+
     expect(toClient).toMatchObject({
       title: "Payment received",
       body: expect.stringMatching(
@@ -139,6 +148,7 @@ describe("property payment webhooks", () => {
       "PROPERTY_PAYMENT_RECEIVED",
       payment.reference,
     );
+
     expect(toAdmin).toMatchObject({
       title: "Property payment received",
       body: expect.stringMatching(/^client .+ paid NGN 85,000,000\.00 for /),
@@ -166,6 +176,7 @@ describe("property payment webhooks", () => {
     expect(emit).toHaveBeenCalledWith("PROPERTY_PAYMENT_FAILED", { propertyPaymentId: payment.id });
     emit.mockRestore();
     const [failed] = await notificationsFor(clientId, "PROPERTY_PAYMENT_FAILED", payment.reference);
+
     expect(failed).toMatchObject({
       title: "Payment not successful",
       body: expect.stringContaining("You can retry or choose another payment method."),
@@ -184,6 +195,7 @@ describe("property payment webhooks", () => {
 
   it("ignores a charge for the wrong amount", async () => {
     const payment = await processing(`ps_short_${fx.tag}`);
+
     await paystack("charge.success", payment.id, `ps_short_${fx.tag}`, 100);
     expect((await reload(payment.id)).status).toBe("PROCESSING");
     expect(
@@ -193,12 +205,14 @@ describe("property payment webhooks", () => {
 
   it("a failure from an older attempt doesn't fail the newer open checkout", async () => {
     const payment = await processing(`ps_new_${fx.tag}`);
+
     await paystack("charge.failed", payment.id, `ps_old_${fx.tag}`);
     expect((await reload(payment.id)).status).toBe("PROCESSING");
   });
 
   it("Stripe checkout.session.completed marks it successful; expired marks it failed", async () => {
     const paid = await processing(`cs_ok_${fx.tag}`, "STRIPE");
+
     await prismaClient.propertyPayment.update({
       where: { id: paid.id },
       data: { amountInKobo: BigInt(50000000) },
@@ -209,6 +223,7 @@ describe("property payment webhooks", () => {
     expect(await reload(paid.id)).toMatchObject({ status: "SUCCESSFUL", provider: "STRIPE" });
 
     const expired = await processing(`cs_exp_${fx.tag}`, "STRIPE");
+
     await stripe("checkout.session.expired", expired.id, `cs_exp_${fx.tag}`, {
       payment_status: "unpaid",
     });

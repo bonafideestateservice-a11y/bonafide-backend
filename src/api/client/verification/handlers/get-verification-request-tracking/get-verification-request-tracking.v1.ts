@@ -18,6 +18,7 @@ export const getVerificationRequestTracking = async (
     }
 
     const verificationRequestId = req.params.id;
+
     if (!verificationRequestId?.trim()) {
       return next(new NotFoundError("Verification request not found."));
     }
@@ -33,8 +34,10 @@ export const getVerificationRequestTracking = async (
 
     if (tracking.agentAssignment) {
       const items = tracking.agentAssignment.checklistItems;
+
       if (items && items.length > 0) {
         const completed = items.filter((item) => item.status === "COMPLETE").length;
+
         progressPercent = Math.round((completed / items.length) * 100);
 
         items.forEach((item) => {
@@ -51,6 +54,7 @@ export const getVerificationRequestTracking = async (
     }
 
     let agentData = null;
+
     if (tracking.agentAssignment?.agent) {
       const agentNameParts = tracking.agentAssignment.agent.name.split(" ");
       const firstName = agentNameParts[0] || "";
@@ -105,12 +109,14 @@ export const getVerificationRequestTracking = async (
       : null;
 
     let propertyAddress = "Address not provided";
+
     if (
       tracking.details &&
       typeof tracking.details === "object" &&
       !Array.isArray(tracking.details)
     ) {
       const details = tracking.details as Record<string, unknown>;
+
       if (typeof details.propertyAddress === "string" && details.propertyAddress) {
         propertyAddress = details.propertyAddress;
       }

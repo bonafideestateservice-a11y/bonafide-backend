@@ -22,10 +22,12 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
 
     if (!email || !otp || !password) {
       logger.warn("Email, OTP, and password are required for admin password reset.");
+
       return next(new BadRequestError("Email, OTP, and password are required."));
     }
 
     const admin = await findAdmin({ email: email.toLowerCase().trim() });
+
     if (!admin) {
       return next(new BadRequestError("Invalid email or OTP."));
     }
@@ -36,6 +38,7 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
 
     if (!resetRecord || resetRecord.userId !== admin.id) {
       logger.warn(`Invalid or expired password reset OTP for admin email: ${email}`);
+
       return next(new BadRequestError("OTP is invalid or has expired."));
     }
 

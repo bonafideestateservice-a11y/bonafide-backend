@@ -20,6 +20,7 @@ function buildMockReqRes(query: Record<string, unknown> = {}) {
     json: jest.fn(),
   } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -82,6 +83,7 @@ describe("getAgentsReports handler (unit)", () => {
 
   it("rejects invalid review status", async () => {
     const { req, res, next } = buildMockReqRes({ reviewStatus: "PENDING" });
+
     await getAgentsReports(req, res, next);
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: HttpStatusCode.BAD_REQUEST }),

@@ -35,6 +35,7 @@ export const patchVerificationRequest = async (
     }
 
     const verificationRequestId = req.params.id;
+
     if (!verificationRequestId?.trim()) {
       return next(new BadRequestError("Verification request id is required."));
     }
@@ -48,6 +49,7 @@ export const patchVerificationRequest = async (
     }
 
     let details;
+
     if (hasDetails) {
       if (!isVerificationDetailsRecord(body.details)) {
         return next(new BadRequestError("Details must be an object."));
@@ -74,6 +76,7 @@ export const patchVerificationRequest = async (
       const verificationType = await findVerificationType({
         id: verificationRequest.verificationTypeId,
       });
+
       if (!verificationType) {
         return next(new NotFoundError("Verification type not found."));
       }
@@ -83,9 +86,11 @@ export const patchVerificationRequest = async (
         verificationType.slug,
         false,
       );
+
       if (validatedDetails.error) {
         return next(new BadRequestError(validatedDetails.error));
       }
+
       details = validatedDetails.details;
     }
 

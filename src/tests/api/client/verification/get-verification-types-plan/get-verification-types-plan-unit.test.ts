@@ -17,6 +17,7 @@ function buildMockReqRes(slug = "property-verification") {
     json: jest.fn(),
   } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 

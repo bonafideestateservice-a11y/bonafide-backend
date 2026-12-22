@@ -23,7 +23,9 @@ export const getAgentsHandler = async (
   next: NextFunction,
 ): Promise<void> => {
   const tab = (req.query.tab ?? "all") as (typeof tabs)[number];
+
   if (!tabs.includes(tab)) return next(new BadRequestError("tab must be all, active or busy."));
+
   try {
     const agents = (await listVerificationAgents(String(req.query.search ?? ""))).map(
       ({ user, _count, ...agent }) => ({

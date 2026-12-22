@@ -325,6 +325,7 @@ export const submitAgentAssignmentReport = async (
         if (!assignment) return null;
 
         const period = assignment.transaction?.subscriptionPeriod;
+
         if (
           period &&
           period.requiredSiteVisits > 0 &&
@@ -334,6 +335,7 @@ export const submitAgentAssignmentReport = async (
           const progressPercent = Math.round(
             (period.completedSiteVisits / period.requiredSiteVisits) * 100,
           );
+
           return {
             kind: "INCOMPLETE_SITE_VISITS" as const,
             progressPercent,

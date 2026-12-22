@@ -84,6 +84,7 @@ const summarize = (deliveries: NotificationDelivery[]) =>
 
 const emailFor = (deliveries: NotificationDelivery[], userId: string) => {
   const delivery = deliveries.find((d) => d.recipient.id === userId && d.channel === "email");
+
   return delivery?.channel === "email" ? delivery.email : undefined;
 };
 

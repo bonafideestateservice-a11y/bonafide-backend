@@ -23,6 +23,7 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
   agentToken = generateToken({ id: agentUser.id });
 
@@ -34,11 +35,13 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   clientId = client.id;
 
   const service = await prismaClient.service.create({
     data: { name: `Checklist Service ${suffix}`, slug: `checklist-service-${suffix}` },
   });
+
   serviceId = service.id;
 
   const verificationType = await prismaClient.verificationType.create({
@@ -48,6 +51,7 @@ beforeAll(async () => {
       slug: `checklist-type-${suffix}`,
     },
   });
+
   verificationTypeId = verificationType.id;
 
   const verificationRequest = await prismaClient.verificationRequest.create({
@@ -58,11 +62,13 @@ beforeAll(async () => {
       details: { propertyAddress: "Lagos" },
     },
   });
+
   verificationRequestId = verificationRequest.id;
 
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Checklist Agent" },
   });
+
   agentId = agent.id;
 
   const assignment = await prismaClient.agentAssignment.create({
@@ -73,6 +79,7 @@ beforeAll(async () => {
       additionalNotes: "Call before arrival.",
     },
   });
+
   assignmentId = assignment.id;
 
   const completeItem = await prismaClient.verificationChecklistItem.create({
@@ -83,6 +90,7 @@ beforeAll(async () => {
       sortOrder: 0,
     },
   });
+
   checklistItemId = completeItem.id;
   await prismaClient.verificationChecklistItem.create({
     data: {
@@ -120,6 +128,7 @@ beforeAll(async () => {
       summary: "Existing report",
     },
   });
+
   reportId = report.id;
 });
 

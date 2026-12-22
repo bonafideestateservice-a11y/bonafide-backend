@@ -209,6 +209,7 @@ describe("provider price synchronization", () => {
       usdAmountCents: 6000,
       ngnAmountKobo: 9000000,
     };
+
     await syncProviderPrices(data);
     await syncProviderPrices(data);
 

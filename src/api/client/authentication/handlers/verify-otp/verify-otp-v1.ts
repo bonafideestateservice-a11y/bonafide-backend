@@ -10,6 +10,7 @@ export const verifyOtp = async (req: Request, res: Response, next: NextFunction)
 
     if (!otp) {
       logger.warn("OTP is required for verification.");
+
       return next(new BadRequestError("OTP is required."));
     }
 
@@ -19,6 +20,7 @@ export const verifyOtp = async (req: Request, res: Response, next: NextFunction)
 
     if (!resetRecord) {
       logger.warn("Invalid or expired OTP.");
+
       return next(new BadRequestError("OTP is invalid or has expired."));
     }
 

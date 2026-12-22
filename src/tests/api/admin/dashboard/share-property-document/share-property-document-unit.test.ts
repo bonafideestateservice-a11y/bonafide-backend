@@ -25,6 +25,7 @@ describe("sharePropertyDocumentHandler (unit)", () => {
   it("saves the file as a BONAFIDE (shared) document", async () => {
     mockedSave.mockResolvedValue({ id: "d1" });
     const { res } = await call();
+
     expect(mockedSave).toHaveBeenCalledWith("r1", "BONAFIDE", file, undefined);
     expect(res.status).toHaveBeenCalledWith(201);
   });

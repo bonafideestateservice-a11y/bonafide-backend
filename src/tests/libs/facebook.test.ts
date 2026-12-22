@@ -3,6 +3,7 @@ const graphGet = jest.fn();
 jest.mock("axios", () => {
   const actual = jest.requireActual("axios");
   const axios = { ...actual.default, create: () => ({ get: graphGet }) };
+
   return { __esModule: true, ...actual, default: axios };
 });
 

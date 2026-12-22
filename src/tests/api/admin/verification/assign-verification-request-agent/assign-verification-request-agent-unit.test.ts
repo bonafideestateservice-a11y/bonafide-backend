@@ -21,6 +21,7 @@ function buildMockReqRes(body: unknown = { agentId: "agent-1" }) {
     json: jest.fn(),
   } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -31,6 +32,7 @@ describe("assignVerificationRequestAgent handler (unit)", () => {
 
   it("assigns the agent and returns the new assignment", async () => {
     const createdAt = new Date("2026-10-06T09:00:00.000Z");
+
     mockedAssign.mockResolvedValue({
       kind: "ASSIGNED",
       assignment: {

@@ -15,10 +15,13 @@ export const getPropertyPaymentHandler = async (
 ): Promise<void> => {
   try {
     const request = await findPropertyRequest({ id: req.params.id, userId: userIdOf(req) });
+
     if (!request) return next(new NotFoundError("Purchase request not found."));
+
     if (!request.payment) {
       return next(new NotFoundError("No payment is ready for this purchase yet."));
     }
+
     res.status(HttpStatusCode.OK).json(toPaymentResponse(request.payment));
   } catch (error) {
     logger.error(`Error getting property payment: ${error}`);

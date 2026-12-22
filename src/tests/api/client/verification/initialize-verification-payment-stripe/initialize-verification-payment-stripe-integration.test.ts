@@ -1,4 +1,5 @@
 const createStripeSession = jest.fn();
+
 jest.mock("../../../../../libs/stripe/stripe", () => ({
   ...jest.requireActual("../../../../../libs/stripe/stripe"),
   createStripeSession,
@@ -37,6 +38,7 @@ beforeAll(async () => {
         priceUsdCents: 4500,
       },
     }));
+
   tierId = tier.id;
   tierPriceUsdCents = tier.priceUsdCents ?? 4500;
   createdTier = !existingTier;
@@ -51,6 +53,7 @@ beforeAll(async () => {
     },
     select: { providerPriceId: true, usdAmountCents: true, amountMinor: true },
   });
+
   if (
     existingPriceVersion?.providerPriceId &&
     existingPriceVersion.usdAmountCents === tierPriceUsdCents &&
@@ -66,9 +69,11 @@ beforeAll(async () => {
         activeForNewCheckout: true,
       },
     });
+
     if (activePriceVersion) {
       throw new Error("The active Stripe price does not match the Basic tier price.");
     }
+
     const latestPriceVersion = await prismaClient.providerPriceVersion.findFirst({
       where: { verificationTierId: tierId, provider: "STRIPE" },
       orderBy: { version: "desc" },
@@ -88,10 +93,13 @@ beforeAll(async () => {
       },
       select: { id: true, providerPriceId: true },
     });
+
     createdPriceVersionId = priceVersion.id;
+
     if (!priceVersion.providerPriceId) {
       throw new Error("Stripe provider price was not created for the integration test.");
     }
+
     stripePriceId = priceVersion.providerPriceId;
   }
 
@@ -102,12 +110,16 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   const where = { verificationRequestId: { in: requestIds } };
+
   await prismaClient.transaction.deleteMany({ where });
   await prismaClient.verificationRequest.deleteMany({ where: { id: { in: requestIds } } });
+
   if (createdPriceVersionId) {
     await prismaClient.providerPriceVersion.delete({ where: { id: createdPriceVersionId } });
   }
+
   if (createdTier) await prismaClient.verificationTier.delete({ where: { id: tierId } });
+
   await fx.cleanup();
   await prismaClient.$disconnect();
 });
@@ -122,7 +134,9 @@ const draftRequest = async (verificationTierId: string | null = tierId, userId =
       details: { propertyType: "HOUSE", propertyAddress: "Lekki, Lagos" },
     },
   });
+
   requestIds.push(draft.id);
+
   return draft.id;
 };
 
@@ -130,6 +144,7 @@ const pay = (id: string, token: string | null = client.token) => {
   const call = request(app).post(
     `/api/v1/client/verification-requests/${id}/payment/initialize-stripe`,
   );
+
   return token ? call.set("Authorization", `Bearer ${token}`) : call;
 };
 
@@ -155,6 +170,7 @@ describe("POST /api/v1/client/verification-requests/:id/payment/initialize-strip
       where: { id },
       include: { transactions: true },
     });
+
     expect(saved.status).toBe("PENDING_PAYMENT");
     expect(saved.transactions).toEqual([
       expect.objectContaining({
@@ -168,27 +184,33 @@ describe("POST /api/v1/client/verification-requests/:id/payment/initialize-strip
 
   it("marks the payment FAILED when Stripe fails, and a retry starts again", async () => {
     const id = await draftRequest();
+
     createStripeSession.mockRejectedValueOnce(new Error("stripe down"));
 
     const failed = await pay(id);
+
     expect(failed.status).toBe(500);
     expect(failed.body.message).toBe("Unable to initialize payment.");
     const transaction = await prismaClient.transaction.findFirstOrThrow({
       where: { verificationRequestId: id },
     });
+
     expect(transaction.status).toBe("FAILED");
 
     const retry = await pay(id);
+
     expect(retry.status).toBe(200);
   });
 
   it("returns 400 when no tier is selected or Stripe is not the client's provider", async () => {
     const noTier = await draftRequest(null);
+
     expect((await pay(noTier)).body.message).toBe("Verification tier is unavailable");
 
     const nigerianClient = await fx.createUser("CLIENT", "nigerian-client", "NG");
     const nigerianRequest = await draftRequest(tierId, nigerianClient.id);
     const response = await pay(nigerianRequest, nigerianClient.token);
+
     expect(response.status).toBe(400);
     expect(response.body.message).toBe("Payment provider does not match the request country");
   });
@@ -196,6 +218,7 @@ describe("POST /api/v1/client/verification-requests/:id/payment/initialize-strip
   it("returns 403 for another client's request, 404 for an unknown one and 401 without a token", async () => {
     const id = await draftRequest();
     const other = await fx.createUser("CLIENT", "other");
+
     expect((await pay(id, other.token)).status).toBe(403);
     expect((await pay("missing")).status).toBe(404);
     expect((await pay(id, null)).status).toBe(401);

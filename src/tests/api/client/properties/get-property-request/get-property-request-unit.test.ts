@@ -11,6 +11,7 @@ jest.mock("../../../../../utils/logger", () => ({
 }));
 
 const mockedFind = findPropertyRequest as jest.Mock;
+
 (toRequestResponse as jest.Mock).mockImplementation((request) => ({ id: request.id }));
 const call = () =>
   callHandler(getPropertyRequestHandler, { params: { id: "r1" }, user: { id: "u1" } });
@@ -21,6 +22,7 @@ describe("getPropertyRequestHandler (unit)", () => {
   it("returns the client's own request", async () => {
     mockedFind.mockResolvedValue({ id: "r1" });
     const { res } = await call();
+
     expect(mockedFind).toHaveBeenCalledWith({ id: "r1", userId: "u1" });
     expect(res.json).toHaveBeenCalledWith({ id: "r1" });
   });

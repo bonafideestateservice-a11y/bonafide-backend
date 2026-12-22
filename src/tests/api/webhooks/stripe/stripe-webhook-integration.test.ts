@@ -5,6 +5,7 @@ jest.mock("../../../../libs/stripe", () => {
   const stripeModule = jest.requireActual("stripe");
   const Stripe = stripeModule.default ?? stripeModule;
   const client = new Stripe("sk_test_integration");
+
   return {
     getStripeClient: () => ({
       webhooks: client.webhooks,
@@ -20,6 +21,7 @@ import app from "../../../../app";
 import { prismaClient } from "../../../../utils/prisma";
 
 const SECRET = "whsec_integration";
+
 process.env.STRIPE_WEBHOOK_SECRET = SECRET;
 
 const suffix = Date.now();
@@ -37,6 +39,7 @@ const seconds = (iso: string) => Math.floor(new Date(iso).getTime() / 1000);
 const send = (type: string, object: object, id = `evt_${suffix}_${++eventCount}`) => {
   const payload = JSON.stringify({ id, object: "event", type, data: { object } });
   const signature = signer.webhooks.generateTestHeaderString({ payload, secret: SECRET });
+
   return request(app)
     .post("/api/v1/webhook/stripe")
     .set("Content-Type", "application/json")
@@ -54,7 +57,9 @@ const createRequest = async (status: VerificationStatus) => {
       details: { propertyAddress: "Abuja" },
     },
   });
+
   requestIds.push(verificationRequest.id);
+
   return verificationRequest.id;
 };
 
@@ -99,6 +104,7 @@ const invoice = (invoiceId: string, subscriptionId: string) => ({
 const createSubscribedRequest = async (status: VerificationStatus) => {
   const verificationRequestId = await createRequest(status);
   const subscriptionId = `sub_${suffix}_${requestIds.length}`;
+
   await prismaClient.transaction.create({
     data: {
       verificationRequestId,
@@ -113,6 +119,7 @@ const createSubscribedRequest = async (status: VerificationStatus) => {
   await prismaClient.stripeSubscription.create({
     data: { userId, verificationRequestId, verificationPlanId: planId, subscriptionId },
   });
+
   return { verificationRequestId, subscriptionId };
 };
 
@@ -121,6 +128,7 @@ const reportAllPeriods = async (verificationRequestId: string) => {
   const paid = await prismaClient.transaction.findMany({
     where: { verificationRequestId, status: "SUCCESS", report: null },
   });
+
   for (const transaction of paid) {
     await prismaClient.verificationReport.create({
       data: {
@@ -183,6 +191,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const where = { verificationRequestId: { in: requestIds } };
+
   await prismaClient.verificationReport.deleteMany({ where });
   await prismaClient.stripeSubscription.deleteMany({ where });
   await prismaClient.transaction.deleteMany({ where });
@@ -224,6 +233,7 @@ describe("POST /api/v1/webhook/stripe", () => {
         description: "Monthly land verification",
       };
       const subscriptionId = `sub_checkout_${suffix}`;
+
       retrieveSubscription.mockResolvedValue(
         subscriptionObject(subscriptionId, "active", metadata),
       );
@@ -241,6 +251,7 @@ describe("POST /api/v1/webhook/stripe", () => {
       const paid = await prismaClient.transaction.findUniqueOrThrow({
         where: { id: transaction.id },
       });
+
       expect(paid).toMatchObject({
         status: "SUCCESS",
         providerRef: sessionId,
@@ -267,6 +278,7 @@ describe("POST /api/v1/webhook/stripe", () => {
         subscription: null,
       };
       const eventId = `evt_dup_${suffix}`;
+
       await send("checkout.session.completed", session, eventId);
       await prismaClient.verificationRequest.update({
         where: { id: verificationRequestId },
@@ -293,6 +305,7 @@ describe("POST /api/v1/webhook/stripe", () => {
       const renewal = await prismaClient.transaction.findUniqueOrThrow({
         where: { providerRef: invoiceId },
       });
+
       expect(renewal).toMatchObject({
         verificationRequestId,
         status: "SUCCESS",
@@ -367,6 +380,7 @@ describe("POST /api/v1/webhook/stripe", () => {
       const { verificationRequestId, subscriptionId } = await createSubscribedRequest(
         VerificationStatus.AWAITING_RENEWAL,
       );
+
       await reportAllPeriods(verificationRequestId);
 
       const response = await send(

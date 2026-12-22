@@ -33,6 +33,7 @@ describe("POST /api/v1/client/verification-requests/:id/documents (integration, 
       email: testEmail,
       fullName: "Post Verification Documents Test User",
     });
+
     testUserId = user.id;
     authToken = generateToken({ id: user.id });
 
@@ -42,6 +43,7 @@ describe("POST /api/v1/client/verification-requests/:id/documents (integration, 
         slug: `post-verification-documents-service-${testSuffix}`,
       },
     });
+
     serviceId = service.id;
 
     const verificationType = await createVerificationType({
@@ -50,6 +52,7 @@ describe("POST /api/v1/client/verification-requests/:id/documents (integration, 
       slug: `post-documents-property-verification-${testSuffix}`,
       icon: "property",
     });
+
     verificationTypeId = verificationType.id;
 
     const verificationRequest = await createVerificationRequest({
@@ -61,6 +64,7 @@ describe("POST /api/v1/client/verification-requests/:id/documents (integration, 
         propertyAddress: "12 Admiralty Way",
       },
     });
+
     verificationRequestId = verificationRequest.id;
   });
 
@@ -70,14 +74,17 @@ describe("POST /api/v1/client/verification-requests/:id/documents (integration, 
         resource_type: "image",
       });
     }
+
     if (documentId) {
       await prismaClient.document.delete({ where: { id: documentId } });
     }
+
     if (verificationRequestId) {
       await prismaClient.verificationRequest.delete({
         where: { id: verificationRequestId },
       });
     }
+
     await prismaClient.verificationType.delete({
       where: { id: verificationTypeId },
     });
@@ -121,6 +128,7 @@ describe("POST /api/v1/client/verification-requests/:id/documents (integration, 
     documentId = res.body.id;
 
     const cloudinaryUrl = new URL(res.body.url);
+
     expect(cloudinaryUrl.hostname).toBe("res.cloudinary.com");
     expect(res.body.url).toContain("bonafide-services");
     cloudinaryPublicId = res.body.url
@@ -131,6 +139,7 @@ describe("POST /api/v1/client/verification-requests/:id/documents (integration, 
     const storedDocument = await prismaClient.document.findUnique({
       where: { id: documentId },
     });
+
     expect(storedDocument).toEqual(
       expect.objectContaining({
         verificationRequestId,

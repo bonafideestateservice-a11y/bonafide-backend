@@ -20,6 +20,7 @@ function buildMockReqRes() {
     json: jest.fn(),
   } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -34,6 +35,7 @@ describe("getAgentsStats handler (unit)", () => {
       avgRating: 4.8,
     });
     const { req, res, next } = buildMockReqRes();
+
     await getAgentsStats(req, res, next);
     expect(res.status).toHaveBeenCalledWith(HttpStatusCode.OK);
     expect(res.json).toHaveBeenCalledWith({
@@ -48,6 +50,7 @@ describe("getAgentsStats handler (unit)", () => {
     mockedGetVerificationAgentByUserId.mockResolvedValue({ id: "agent-1" });
     mockedGetAgentStatsById.mockRejectedValue(new Error("DB exploded"));
     const { req, res, next } = buildMockReqRes();
+
     await getAgentsStats(req, res, next);
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: HttpStatusCode.INTERNAL_SERVER }),

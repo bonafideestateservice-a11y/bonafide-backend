@@ -21,6 +21,7 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
   agentToken = generateToken({ id: agentUser.id });
 
@@ -31,6 +32,7 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   clientId = client.id;
 
   const service = await prismaClient.service.create({
@@ -39,6 +41,7 @@ beforeAll(async () => {
       slug: `start-verification-service-${suffix}`,
     },
   });
+
   serviceId = service.id;
 
   const verificationType = await prismaClient.verificationType.create({
@@ -48,6 +51,7 @@ beforeAll(async () => {
       slug: `start-verification-type-${suffix}`,
     },
   });
+
   verificationTypeId = verificationType.id;
 
   await prismaClient.checklistTemplateItem.createMany({
@@ -75,11 +79,13 @@ beforeAll(async () => {
       details: { propertyAddress: "Lagos" },
     },
   });
+
   verificationRequestId = verificationRequest.id;
 
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Start Verification Agent" },
   });
+
   agentId = agent.id;
 
   const assignment = await prismaClient.agentAssignment.create({
@@ -89,6 +95,7 @@ beforeAll(async () => {
       status: "ASSIGNED",
     },
   });
+
   assignmentId = assignment.id;
 });
 

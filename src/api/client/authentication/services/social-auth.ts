@@ -19,23 +19,27 @@ export type SocialSignInResult =
  * 2. Otherwise an account with the same email is linked, only if the provider has verified
  *    the email (else anyone could claim an account by its address).
  * 3. Otherwise a new client account is created.
-*/
+ */
 
 export const signInWithSocialProfile = async (
   profile: SocialProfile,
   { termsAndCondition = false }: { termsAndCondition?: boolean } = {},
 ): Promise<SocialSignInResult> => {
   const linked = await findClient({ providerId: profile.providerId });
+
   if (linked && linked.provider === profile.provider) {
     if (linked.role !== ROLE.CLIENT) return { kind: "NOT_A_CLIENT" };
+
     return { kind: "SIGNED_IN", user: linked, created: false };
   }
 
   if (!profile.email) return { kind: "EMAIL_REQUIRED" };
 
   const existing = await findClient({ email: profile.email });
+
   if (existing) {
     if (existing.role !== ROLE.CLIENT) return { kind: "NOT_A_CLIENT" };
+
     if (!profile.emailVerified) return { kind: "EMAIL_NOT_VERIFIED" };
 
     // One provider link per user (User.providerId): signing in with the other provider
@@ -48,7 +52,9 @@ export const signInWithSocialProfile = async (
         ...(existing.profilePhoto ? {} : { profilePhoto: profile.picture }),
       },
     );
+
     logger.info(`Linked ${profile.provider} sign-in to existing userId=${user.id}`);
+
     return { kind: "SIGNED_IN", user, created: false };
   }
 
@@ -62,11 +68,13 @@ export const signInWithSocialProfile = async (
     profilePhoto: profile.picture,
     termsAndCondition,
   });
+
   appEvents.emit(AppEventTypes.USER_REGISTERED, {
     userId: user.id,
     email: user.email,
     firstName: user.fullName,
   });
   logger.info(`Created userId=${user.id} from ${profile.provider} sign-in`);
+
   return { kind: "SIGNED_IN", user, created: true };
 };

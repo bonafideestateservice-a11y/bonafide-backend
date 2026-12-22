@@ -11,7 +11,6 @@ export const getAgentAssignmentChecklist = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    
     const userId = (req as CustomRequest).user?.id;
 
     if (!userId) {
@@ -19,9 +18,11 @@ export const getAgentAssignmentChecklist = async (
     }
 
     const agent = await getVerificationAgentByUserId(userId);
+
     if (!agent) return next(new NotFoundError("Verification agent not found."));
 
     const checklist = await getChecklist(agent.id, req.params.id);
+
     if (!checklist) return next(new NotFoundError("Assignment not found."));
 
     res.status(HttpStatusCode.OK).json(checklist);

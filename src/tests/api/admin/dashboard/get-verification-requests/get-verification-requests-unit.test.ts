@@ -17,6 +17,7 @@ function buildMockReqRes(query: Record<string, unknown>) {
     json: jest.fn(),
   } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -29,6 +30,7 @@ describe("getVerificationRequests handler (unit)", () => {
       meta: { page: 2, limit: 20, totalItems: 21, totalPages: 2 },
       counts: { all: 21, pending: 5, assigned: 4, inProgress: 6, completed: 6 },
     };
+
     mockedGetVerificationRequests.mockResolvedValue(result);
     const { req, res, next } = buildMockReqRes({
       status: "in_progress",

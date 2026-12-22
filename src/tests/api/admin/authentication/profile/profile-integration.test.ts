@@ -24,6 +24,7 @@ describe("Admin profile endpoints (integration, real DB)", () => {
       password: await bcrypt.hash(password, 10),
       fullName: "David Miller",
     });
+
     userId = user.id;
     token = generateToken({ id: user.id });
   });

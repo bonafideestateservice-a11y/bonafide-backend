@@ -11,6 +11,7 @@ export const unassignPropertyAgentHandler = async (
 ): Promise<void> => {
   try {
     const property = await setPropertyAgent(req.params.id, null);
+
     res
       .status(HttpStatusCode.OK)
       .json({ ...property, updatedAt: property.updatedAt.toISOString() });
@@ -18,6 +19,7 @@ export const unassignPropertyAgentHandler = async (
     if (error instanceof Error && "code" in error && error.code === "P2025") {
       return next(new NotFoundError("Property not found."));
     }
+
     logger.error(`Error unassigning property agent: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }

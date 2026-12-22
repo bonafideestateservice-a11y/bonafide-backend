@@ -13,8 +13,10 @@ beforeAll(async () => {
   token = (await fx.createUser("ADMIN", "admin")).token;
   const client = await fx.createUser("CLIENT", "client");
   const agent = await fx.createAgent("agent");
+
   agentId = agent.id;
   const paid = await fx.createPaidRequest(client.id, "IN_PROGRESS");
+
   requestId = paid.id;
   paymentId = paid.paymentId;
   await prismaClient.agentAssignment.create({
@@ -39,6 +41,7 @@ const get = (id: string) =>
 describe("GET /api/v1/admin/verification-requests/:id", () => {
   it("returns the client, agent and payments, never the password", async () => {
     const response = await get(requestId);
+
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
       id: requestId,

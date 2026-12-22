@@ -15,6 +15,7 @@ describe("unassignPropertyAgentHandler (unit)", () => {
 
   it("clears the agent", async () => {
     const updatedAt = new Date("2026-10-12T00:00:00.000Z");
+
     mockedSetAgent.mockResolvedValue({ id: "p1", updatedAt, agent: null });
 
     const { res } = await call();

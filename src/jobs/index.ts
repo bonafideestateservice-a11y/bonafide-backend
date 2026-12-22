@@ -9,6 +9,7 @@ let workers: Worker[] = [];
 export const initJobs = () => {
   if (!isRedisConfigured()) {
     logger.warn("REDIS_URL is not configured; background workers are disabled");
+
     return;
   }
 

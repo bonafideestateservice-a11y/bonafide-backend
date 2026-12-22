@@ -24,6 +24,7 @@ const subjectOf = (details: Prisma.JsonValue | undefined) => {
   const d = (
     details && typeof details === "object" && !Array.isArray(details) ? details : {}
   ) as Record<string, unknown>;
+
   return (
     text(d.propertyName) ??
     text(d.businessName) ??
@@ -99,6 +100,7 @@ export const getClientUpdates = async (
       select: updateSelect,
     }),
   ]);
+
   return {
     data: rows.map(toClientUpdate),
     unreadCount,

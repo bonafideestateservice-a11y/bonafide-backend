@@ -5,10 +5,12 @@ const prisma = {
     Array.isArray(arg) ? Promise.all(arg) : undefined,
   ),
 };
+
 jest.mock("../../../../../utils/prisma", () => ({ prismaClient: prisma }));
 jest.mock("../../../../../libs/stripe/stripe", () => ({ createStripeSession: jest.fn() }));
 jest.mock("../../../../../api/services/database/pricing", () => {
   const actual = jest.requireActual("../../../../../api/services/database/pricing");
+
   return {
     ...actual,
     findVerificationCheckoutPricing: jest.fn(),
@@ -187,6 +189,7 @@ describe("initializeVerificationPaymentStripe (unit)", () => {
       new PricingRecordError("INVALID_STATE", "An accepted Premium quote is required"),
     );
     const { next } = await call();
+
     expect(errorStatus(next)).toBe(409);
     expect(mockedSession).not.toHaveBeenCalled();
   });
@@ -194,6 +197,7 @@ describe("initializeVerificationPaymentStripe (unit)", () => {
   it("marks the reserved payment FAILED and returns 500 when Stripe fails", async () => {
     mockedSession.mockRejectedValue(new Error("stripe down"));
     const { next } = await call();
+
     expect(errorStatus(next)).toBe(500);
     expect(prisma.transaction.updateMany).toHaveBeenCalledWith({
       where: { id: "t1", status: "PENDING", providerRef: null },

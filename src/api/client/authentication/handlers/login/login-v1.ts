@@ -14,11 +14,13 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
     // --- Validate required fields ---
     if (!email || typeof email !== "string" || !email.trim()) {
       logger.warn("Missing email in login.");
+
       return next(new ApiError(HttpStatusCode.BAD_REQUEST, "Email is required."));
     }
 
     if (!password || typeof password !== "string") {
       logger.warn("Missing password in login.");
+
       return next(new ApiError(HttpStatusCode.BAD_REQUEST, "Password is required."));
     }
 
@@ -27,12 +29,14 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
 
     if (!user) {
       logger.warn(`Login attempt with unknown email: ${email}`);
+
       return next(new NotFoundError("User not found."));
     }
 
     // --- Verify password ---
     if (!user.password) {
       logger.warn(`Login attempt for social auth user without a local password: ${email}`);
+
       return next(
         new ApiError(
           HttpStatusCode.UNAUTHORIZED,
@@ -45,6 +49,7 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
 
     if (!isPasswordValid) {
       logger.warn(`Invalid password attempt for user: ${email}`);
+
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Invalid credentials."));
     }
 

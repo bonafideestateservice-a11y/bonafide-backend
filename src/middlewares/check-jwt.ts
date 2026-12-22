@@ -17,17 +17,20 @@ export const checkJwt = async (req: Request, res: Response, next: NextFunction) 
   try {
     // Get the JWT from the request header.
     const token = extractTokenFromHeaders(req);
+
     if (!token) {
       throw new UnauthorizedError("No token provided");
     }
 
     let payload: AuthTokenPayload;
+
     try {
       payload = await verifyToken(token);
     } catch (error) {
       if (error instanceof TokenExpiredError) {
         throw new UnauthorizedError("Token expired");
       }
+
       throw new UnauthorizedError("Invalid token");
     }
 
@@ -46,6 +49,7 @@ export const checkJwt = async (req: Request, res: Response, next: NextFunction) 
     if (!user) {
       throw new UnauthorizedError("User not found");
     }
+
     if (user.status === "SUSPENDED") {
       throw new ForbiddenError(SUSPENDED_MESSAGE);
     }

@@ -26,6 +26,7 @@ export const updateProfile = async (
 ): Promise<void> => {
   try {
     const userId = (req as CustomRequest).user?.id;
+
     if (!userId) return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
 
     const body = req.body as {
@@ -45,19 +46,25 @@ export const updateProfile = async (
       if (typeof body.fullName !== "string" || !body.fullName.trim()) {
         return next(new BadRequestError("Full name must be a non-empty string."));
       }
+
       data.fullName = body.fullName.trim();
     }
+
     if (body.phone !== undefined) {
       if (typeof body.phone !== "string")
         return next(new BadRequestError("Phone must be a string."));
+
       data.phone = body.phone.trim() || null;
     }
+
     if (body.location !== undefined) {
       if (typeof body.location !== "string") {
         return next(new BadRequestError("Location must be a string."));
       }
+
       data.location = body.location.trim() || null;
     }
+
     if (file) {
       const fileType = file.mimetype || "application/octet-stream";
       const upload = await cloudinary.uploader.upload(
@@ -67,13 +74,18 @@ export const updateProfile = async (
           resource_type: "image",
         },
       );
+
       data.profilePhoto = upload.secure_url;
     }
+
     if (!Object.keys(data).length) return next(new BadRequestError("No profile changes provided."));
 
     const current = await getAdminProfile(userId);
+
     if (!current) return next(new NotFoundError("Profile not found."));
+
     const profile = await updateAdminProfile(userId, data);
+
     res.status(HttpStatusCode.OK).json(profile);
   } catch (error) {
     logger.error(`Error updating admin profile: ${error}`);

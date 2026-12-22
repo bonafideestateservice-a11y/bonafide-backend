@@ -34,7 +34,9 @@ export const getAllVerificationAgents = async (): Promise<VerificationAgentInfor
         _count: { select: { assignments: true } },
       },
     });
+
     logger.info(`Fetched verification agents count=${agents.length}`);
+
     return agents;
   } catch (error) {
     logger.error(`Error fetching verification agents ${error}`);

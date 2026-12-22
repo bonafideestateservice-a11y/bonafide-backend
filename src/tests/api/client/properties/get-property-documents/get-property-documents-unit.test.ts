@@ -21,6 +21,7 @@ describe("getPropertyDocumentsHandler (unit)", () => {
     mockedExists.mockResolvedValue(true);
     mockedGrouped.mockResolvedValue({ available: [{ id: "d1" }], submitted: [] });
     const { res } = await call();
+
     expect(mockedExists).toHaveBeenCalledWith("r1", "u1");
     expect(res.json).toHaveBeenCalledWith({ available: [{ id: "d1" }], submitted: [] });
   });

@@ -25,6 +25,7 @@ const saved = () => prismaClient.fCMToken.findUniqueOrThrow({ where: { token: fc
 describe("POST /api/v1/client/fcm-token", () => {
   it("saves the token for the logged-in user", async () => {
     const response = await register(first.token, { fcmToken });
+
     expect(response.status).toBe(200);
     expect(await saved()).toMatchObject({ userId: first.id, isActive: true });
   });
@@ -43,6 +44,7 @@ describe("POST /api/v1/client/fcm-token", () => {
   it("validates the body and requires a login", async () => {
     expect((await register(first.token, {})).status).toBe(400);
     const anonymous = await request(app).post("/api/v1/client/fcm-token").send({ fcmToken });
+
     expect(anonymous.status).toBe(401);
   });
 });

@@ -23,12 +23,16 @@ describe("GET /api/v1/admin/agents/:id", () => {
   it("returns the agent's assigned properties, open jobs and report stats", async () => {
     const client = await fx.createUser("CLIENT", "owner");
     const agent = await fx.createAgent("agent");
+
     await fx.giveOpenJobs(agent.id, client.id, 2);
     const property = await fx.createProperty({ agent: { connect: { id: agent.id } } });
+
     await fx.createProperty({ agent: { connect: { id: agent.id } }, deletedAt: new Date() });
+
     // Two reviewed reports: one approved, one sent back.
     for (const reviewStatus of ["APPROVED", "REVISION_REQUESTED"] as const) {
       const done = await fx.createPaidRequest(client.id, "COMPLETED");
+
       await prismaClient.verificationReport.create({
         data: {
           verificationRequestId: done.id,

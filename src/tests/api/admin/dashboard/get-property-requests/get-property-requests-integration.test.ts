@@ -11,6 +11,7 @@ let clientId: string;
 beforeAll(async () => {
   adminToken = (await fx.createUser("ADMIN", "admin")).token;
   const client = await fx.createUser("CLIENT", "client");
+
   clientToken = client.token;
   clientId = client.id;
 });
@@ -27,6 +28,7 @@ const get = (query: string, token = adminToken) =>
 describe("GET /api/v1/admin/property-requests", () => {
   it("lists requests with the client, filtered and searchable", async () => {
     const purchase = await fx.createPurchase(clientId, "IN_PROGRESS");
+
     await fx.createPurchase(clientId, "SUBMITTED", "CONSULTATION");
 
     const response = await get(`?search=${fx.tag}&type=PURCHASE`);
@@ -39,6 +41,7 @@ describe("GET /api/v1/admin/property-requests", () => {
       payment: { status: "READY" },
     });
     const byReference = await get(`?search=${purchase.reference}`);
+
     expect(byReference.body.data.map((r: { id: string }) => r.id)).toEqual([purchase.id]);
   });
 

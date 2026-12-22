@@ -31,6 +31,7 @@ describe("assignPropertyAgentHandler (unit)", () => {
 
   it("assigns the agent", async () => {
     const updatedAt = new Date("2026-10-12T00:00:00.000Z");
+
     mockedSetAgent.mockResolvedValue({ id: "p1", updatedAt, agent: { id: "a1", name: "Kim" } });
 
     const { res } = await call({ agentId: " a1 " });
@@ -60,6 +61,7 @@ describe("assignPropertyAgentHandler (unit)", () => {
   it("returns 409 when the agent already has 5 properties", async () => {
     mockedCount.mockResolvedValue(5);
     const { next } = await call({ agentId: "a1" });
+
     expect(errorStatus(next)).toBe(409);
     expect(next.mock.calls[0][0].message).toBe(
       "Agent is fully booked. Agents can only handle 5 properties at a time.",

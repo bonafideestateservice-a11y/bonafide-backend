@@ -22,6 +22,7 @@ export function getMessaging() {
     return admin.messaging(firebaseApp);
   } catch (error) {
     logger.error("Firebase Admin initialization failed", { error });
+
     return null;
   }
 }

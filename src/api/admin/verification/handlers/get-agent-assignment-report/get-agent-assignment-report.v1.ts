@@ -12,14 +12,17 @@ export const getAgentAssignmentReportHandler = async (
 ): Promise<void> => {
   try {
     const userId = (req as CustomRequest).user?.id;
+
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
 
     const agent = await getVerificationAgentByUserId(userId);
+
     if (!agent) return next(new NotFoundError("Verification agent not found."));
 
     const report = await getAgentAssignmentReport(agent.id, req.params.id);
+
     if (!report) return next(new NotFoundError("Assignment report not found."));
 
     res.status(HttpStatusCode.OK).json(report);

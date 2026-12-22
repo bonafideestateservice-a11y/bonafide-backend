@@ -29,9 +29,13 @@ cloudinary.config({
  */
 const parseStatus = (value: unknown): "PENDING" | "COMPLETE" | undefined | null => {
   if (value === undefined || value === "") return undefined;
+
   const status = typeof value === "string" ? value.trim().toUpperCase() : "";
+
   if (status === "PENDING") return "PENDING";
+
   if (status === "COMPLETE" || status === "COMPLETED") return "COMPLETE";
+
   return null;
 };
 
@@ -42,23 +46,28 @@ export const updateAgentAssignmentChecklistItem = async (
 ): Promise<void> => {
   try {
     const userId = (req as CustomRequest).user?.id;
+
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
 
     const status = parseStatus(req.body?.status);
+
     if (status === null) {
       return next(new BadRequestError("Status must be PENDING or COMPLETE."));
     }
+
     const result =
       req.body?.result === undefined
         ? undefined
         : parseVerificationReportSectionResult(req.body.result);
+
     if (req.body?.result !== undefined && !result) {
       return next(new BadRequestError("Result must be a JSON object with scalar values."));
     }
 
     const agent = await getVerificationAgentByUserId(userId);
+
     if (!agent) return next(new NotFoundError("Verification agent not found."));
 
     const files = Array.isArray(req.files) ? req.files : (req.files?.media ?? []);
@@ -76,6 +85,7 @@ export const updateAgentAssignmentChecklistItem = async (
                 : "image",
           },
         );
+
         return {
           url: uploadResult.secure_url,
           fileName: file.originalname,
@@ -93,9 +103,11 @@ export const updateAgentAssignmentChecklistItem = async (
       media,
       result ?? undefined,
     );
+
     if (item && "kind" in item && item.kind === "INVALID_SITE_VISIT_TRANSITION") {
       return next(new ConflictError("This site visit cannot be marked complete."));
     }
+
     if (!item) return next(new NotFoundError("Checklist item not found."));
 
     res.status(HttpStatusCode.OK).json(item);

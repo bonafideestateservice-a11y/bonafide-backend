@@ -10,6 +10,7 @@ const ids: Record<string, string> = {};
 beforeAll(async () => {
   token = (await fx.createUser("ADMIN", "admin")).token;
   const client = await fx.createUser("CLIENT", "client");
+
   ids.available = (await fx.createAgent("available")).id;
   ids.busy = (await fx.createAgent("busy")).id;
   ids.suspended = (await fx.createAgent("suspended", "INACTIVE")).id;
@@ -31,8 +32,10 @@ const get = (query: string) =>
 describe("GET /api/v1/admin/agents", () => {
   it("returns every agent with email, status and open jobs", async () => {
     const response = await get("");
+
     expect(response.status).toBe(200);
     const byId = Object.fromEntries(response.body.data.map((a: { id: string }) => [a.id, a]));
+
     expect(byId[ids.available]).toMatchObject({
       displayStatus: "AVAILABLE",
       activeAssignments: 2,
@@ -49,6 +52,7 @@ describe("GET /api/v1/admin/agents", () => {
     ["busy", "busy"],
   ])("tab=%s lists only %s agents", async (tab, key) => {
     const response = await get(`&tab=${tab}`);
+
     expect(response.body.data.map((a: { id: string }) => a.id)).toEqual([ids[key]]);
   });
 

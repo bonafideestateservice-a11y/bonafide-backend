@@ -108,6 +108,7 @@ export const createAgentAssignment = async ({
     const assignment = await prismaClient.agentAssignment.create({
       data: { verificationRequestId, agentId, transactionId: paidPeriod?.id ?? null },
     });
+
     if (paidPeriod) {
       await prismaClient.transaction.update({
         where: { id: paidPeriod.id },
@@ -160,57 +161,69 @@ export const assignAgentToVerificationRequest = async (
   agentId: string,
 ): Promise<AssignAgentResult> => {
   try {
-    const result = await prismaClient.$transaction(async (transaction) => {
-      const verificationRequest = await transaction.verificationRequest.findUnique({
-        where: { id: verificationRequestId },
-        select: { status: true, agentAssignment: { select: { agentId: true } } },
-      });
-      if (!verificationRequest) return { kind: "REQUEST_NOT_FOUND" as const };
+    const result = await prismaClient.$transaction(
+      async (transaction) => {
+        const verificationRequest = await transaction.verificationRequest.findUnique({
+          where: { id: verificationRequestId },
+          select: { status: true, agentAssignment: { select: { agentId: true } } },
+        });
 
-      if (verificationRequest.agentAssignment) {
-        return {
-          kind: "ALREADY_ASSIGNED" as const,
-          agentId: verificationRequest.agentAssignment.agentId,
-        };
-      }
+        if (!verificationRequest) return { kind: "REQUEST_NOT_FOUND" as const };
 
-      if (verificationRequest.status !== VerificationStatus.SUBMITTED) {
-        return { kind: "REQUEST_NOT_ASSIGNABLE" as const, status: verificationRequest.status };
-      }
+        if (verificationRequest.agentAssignment) {
+          return {
+            kind: "ALREADY_ASSIGNED" as const,
+            agentId: verificationRequest.agentAssignment.agentId,
+          };
+        }
 
-      const agent = await transaction.verificationAgent.findUnique({
-        where: { id: agentId },
-        select: { status: true },
-      });
-      if (!agent) return { kind: "AGENT_NOT_FOUND" as const };
-      if (agent.status !== AgentStatus.ACTIVE) return { kind: "AGENT_INACTIVE" as const };
-      const openJobs = await transaction.agentAssignment.count({
-        where: { agentId, status: { in: OPEN_ASSIGNMENT_STATUSES } },
-      });
-      if (openJobs >= MAX_ACTIVE_ASSIGNMENTS) return { kind: "AGENT_FULLY_BOOKED" as const };
+        if (verificationRequest.status !== VerificationStatus.SUBMITTED) {
+          return { kind: "REQUEST_NOT_ASSIGNABLE" as const, status: verificationRequest.status };
+        }
 
-      const paidPeriod = await findUnreportedPaidTransaction(transaction, verificationRequestId);
-      if (!paidPeriod) return { kind: "NO_PAID_PERIOD" as const };
+        const agent = await transaction.verificationAgent.findUnique({
+          where: { id: agentId },
+          select: { status: true },
+        });
 
-      // Guards against the status changing (e.g. a refund) since it was read.
-      const moved = await transaction.verificationRequest.updateMany({
-        where: { id: verificationRequestId, status: VerificationStatus.SUBMITTED },
-        data: { status: VerificationStatus.IN_PROGRESS },
-      });
-      if (moved.count === 0) {
-        return { kind: "REQUEST_NOT_ASSIGNABLE" as const, status: verificationRequest.status };
-      }
+        if (!agent) return { kind: "AGENT_NOT_FOUND" as const };
 
-      const assignment = await transaction.agentAssignment.create({
-        data: { verificationRequestId, agentId, transactionId: paidPeriod.id },
-        select: assignedAgentSelect,
-      });
-      await transaction.transaction.update({
-        where: { id: paidPeriod.id },
-        data: { assignedAt: new Date() },
-      });
-      return { kind: "ASSIGNED" as const, assignment };
-    }, { maxWait: 5000, timeout: 20000 });
+        if (agent.status !== AgentStatus.ACTIVE) return { kind: "AGENT_INACTIVE" as const };
+
+        const openJobs = await transaction.agentAssignment.count({
+          where: { agentId, status: { in: OPEN_ASSIGNMENT_STATUSES } },
+        });
+
+        if (openJobs >= MAX_ACTIVE_ASSIGNMENTS) return { kind: "AGENT_FULLY_BOOKED" as const };
+
+        const paidPeriod = await findUnreportedPaidTransaction(transaction, verificationRequestId);
+
+        if (!paidPeriod) return { kind: "NO_PAID_PERIOD" as const };
+
+        // Guards against the status changing (e.g. a refund) since it was read.
+        const moved = await transaction.verificationRequest.updateMany({
+          where: { id: verificationRequestId, status: VerificationStatus.SUBMITTED },
+          data: { status: VerificationStatus.IN_PROGRESS },
+        });
+
+        if (moved.count === 0) {
+          return { kind: "REQUEST_NOT_ASSIGNABLE" as const, status: verificationRequest.status };
+        }
+
+        const assignment = await transaction.agentAssignment.create({
+          data: { verificationRequestId, agentId, transactionId: paidPeriod.id },
+          select: assignedAgentSelect,
+        });
+
+        await transaction.transaction.update({
+          where: { id: paidPeriod.id },
+          data: { assignedAt: new Date() },
+        });
+
+        return { kind: "ASSIGNED" as const, assignment };
+      },
+      { maxWait: 5000, timeout: 20000 },
+    );
 
     if (result.kind === "ASSIGNED") {
       appEvents.emit(AppEventTypes.AGENT_ASSIGNED, {
@@ -231,8 +244,10 @@ export const assignAgentToVerificationRequest = async (
         where: { verificationRequestId },
         select: { agentId: true },
       });
+
       return { kind: "ALREADY_ASSIGNED", agentId: existing?.agentId ?? agentId };
     }
+
     logger.error(
       `Error assigning agent verificationRequestId=${verificationRequestId} agentId=${agentId} ${error}`,
     );
@@ -253,7 +268,9 @@ export const unassignAgentFromVerificationRequest = (verificationRequestId: stri
       where: { verificationRequestId },
       select: { id: true, status: true, transactionId: true },
     });
+
     if (!assignment) return "NOT_ASSIGNED";
+
     if (
       assignment.status === AgentAssignmentStatus.INSPECTION_COMPLETE ||
       assignment.status === AgentAssignmentStatus.REPORT_SUBMITTED
@@ -265,16 +282,19 @@ export const unassignAgentFromVerificationRequest = (verificationRequestId: stri
       where: { agentAssignmentId: assignment.id },
     });
     await transaction.agentAssignment.delete({ where: { id: assignment.id } });
+
     if (assignment.transactionId) {
       await transaction.transaction.update({
         where: { id: assignment.transactionId },
         data: { assignedAt: null },
       });
     }
+
     await transaction.verificationRequest.updateMany({
       where: { id: verificationRequestId, status: VerificationStatus.IN_PROGRESS },
       data: { status: VerificationStatus.SUBMITTED },
     });
+
     return "UNASSIGNED";
   });
 
@@ -285,9 +305,11 @@ export const unassignAgentFromVerificationRequest = (verificationRequestId: stri
  */
 export const setAgentStatus = async (agentId: string, status: AgentStatus) => {
   const agent = await prismaClient.verificationAgent.findUnique({ where: { id: agentId } });
+
   if (!agent) return null;
 
   const suspended = status === AgentStatus.INACTIVE;
+
   await prismaClient.$transaction([
     prismaClient.verificationAgent.update({
       where: { id: agentId },
@@ -300,6 +322,7 @@ export const setAgentStatus = async (agentId: string, status: AgentStatus) => {
     }),
   ]);
   const result = { id: agentId, status, reassigned: 0, unassigned: 0 };
+
   if (status === AgentStatus.ACTIVE) return result;
 
   const [openAssignments, others] = await Promise.all([
@@ -323,11 +346,13 @@ export const setAgentStatus = async (agentId: string, status: AgentStatus) => {
     const [next] = [...load]
       .filter(([, jobs]) => jobs < MAX_ACTIVE_ASSIGNMENTS)
       .sort((a, b) => a[1] - b[1]);
+
     if (!next) {
       await unassignAgentFromVerificationRequest(assignment.verificationRequestId);
       result.unassigned += 1;
       continue;
     }
+
     // The new agent starts the inspection afresh.
     await prismaClient.$transaction([
       prismaClient.verificationChecklistItem.deleteMany({
@@ -346,6 +371,7 @@ export const setAgentStatus = async (agentId: string, status: AgentStatus) => {
       agentId: next[0],
     });
   }
+
   return result;
 };
 
@@ -465,10 +491,12 @@ export const startAgentAssignment = async (
         const requiredSiteVisits =
           assignment.transaction?.subscriptionPeriod?.requiredSiteVisits ?? 1;
         const reportSections = getVerificationReportSections(tierCode, requiredSiteVisits);
+
         if (reportSections) {
           const legacySiteVisit = assignment.checklistItems.find(
             (item) => item.sectionKey === "site_visit",
           );
+
           if (
             requiredSiteVisits > 1 &&
             legacySiteVisit &&
@@ -482,6 +510,7 @@ export const startAgentAssignment = async (
               },
             });
           }
+
           const existingSectionKeys = new Set(
             assignment.checklistItems
               .map((item) => item.sectionKey)
@@ -493,6 +522,7 @@ export const startAgentAssignment = async (
           const missingSections = reportSections.filter(
             (section) => !existingSectionKeys.has(section.key),
           );
+
           if (missingSections.length > 0) {
             await transaction.verificationChecklistItem.createMany({
               data: missingSections.map((section, index) => ({
@@ -545,6 +575,7 @@ export const startAgentAssignment = async (
         });
         const completedItems = checklistItems.filter((item) => {
           const section = reportSections?.find((candidate) => candidate.key === item.sectionKey);
+
           return section
             ? isVerificationReportSectionComplete(
                 section,
@@ -557,6 +588,7 @@ export const startAgentAssignment = async (
         const progressPercent = checklistItems.length
           ? Math.round((completedItems / checklistItems.length) * 100)
           : 0;
+
         await transaction.agentAssignment.update({
           where: { id: assignment.id },
           data: { status, progressPercent },
@@ -573,8 +605,7 @@ export const startAgentAssignment = async (
             requiresMedia:
               reportSections?.find((section) => section.key === item.sectionKey)?.requiresMedia ??
               true,
-            mediaType:
-              findReportSection(reportSections, item)?.mediaType ?? "DOCUMENT",
+            mediaType: findReportSection(reportSections, item)?.mediaType ?? "DOCUMENT",
             fields:
               reportSections?.find((section) => section.key === item.sectionKey)?.fields ?? [],
           })),
@@ -729,6 +760,7 @@ export const getAgentAssignmentChecklist = async (
       : assignment.checklistItems;
     const completedItems = checklistItems.filter((item) => {
       const section = reportSections?.find((candidate) => candidate.key === item.sectionKey);
+
       return section
         ? isVerificationReportSectionComplete(section, item.status, item.result, item.media.length)
         : item.status === "COMPLETE";
@@ -746,8 +778,7 @@ export const getAgentAssignmentChecklist = async (
         fields: reportSections?.find((section) => section.key === item.sectionKey)?.fields ?? [],
         requiresMedia:
           reportSections?.find((section) => section.key === item.sectionKey)?.requiresMedia ?? true,
-        mediaType:
-          findReportSection(reportSections, item)?.mediaType ?? "DOCUMENT",
+        mediaType: findReportSection(reportSections, item)?.mediaType ?? "DOCUMENT",
       })),
       verificationTier: assignment.verificationRequest.verificationTier,
       period: assignment.transaction?.subscriptionPeriod ?? null,
@@ -842,6 +873,7 @@ export const updateAgentChecklistItem = async (
         });
 
         if (!item?.agentAssignment) return null;
+
         const { agentAssignment } = item;
         const period = agentAssignment.transaction?.subscriptionPeriod;
         const reportSections = getVerificationReportSections(
@@ -918,6 +950,7 @@ export const updateAgentChecklistItem = async (
           const section = reportSections?.find(
             (candidate) => candidate.key === checklistItem.sectionKey,
           );
+
           return section
             ? isVerificationReportSectionComplete(
                 section,
@@ -959,6 +992,7 @@ export const updateAgentChecklistItem = async (
                 completedAt: new Date(),
               },
             });
+
             if (updated.count === 1) {
               await transaction.subscriptionPeriod.update({
                 where: { id: period.id },
@@ -972,6 +1006,7 @@ export const updateAgentChecklistItem = async (
                 where: { id: siteVisit.id },
                 select: { status: true },
               });
+
               if (latestVisit.status !== SiteVisitStatus.COMPLETED) {
                 throw new ChecklistSiteVisitTransitionError();
               }
@@ -991,14 +1026,15 @@ export const updateAgentChecklistItem = async (
         const updatedItem = activeChecklistItems.find(
           (checklistItem) => checklistItem.id === item.id,
         );
+
         if (!updatedItem) return null;
+
         return {
           ...updatedItem,
           requiresMedia:
             reportSections?.find((section) => section.key === updatedItem.sectionKey)
               ?.requiresMedia ?? true,
-          mediaType:
-            findReportSection(reportSections, updatedItem)?.mediaType ?? "DOCUMENT",
+          mediaType: findReportSection(reportSections, updatedItem)?.mediaType ?? "DOCUMENT",
           fields:
             reportSections?.find((section) => section.key === updatedItem.sectionKey)?.fields ?? [],
         };
@@ -1009,6 +1045,7 @@ export const updateAgentChecklistItem = async (
     if (error instanceof ChecklistSiteVisitTransitionError) {
       return { kind: "INVALID_SITE_VISIT_TRANSITION" };
     }
+
     logger.error(
       `Error updating checklist item itemId=${itemId} assignmentId=${assignmentId} ${error}`,
     );
@@ -1026,6 +1063,7 @@ export const updateAgentAssignmentNotes = async (
       where: { id: assignmentId, agentId },
       data: { additionalNotes },
     });
+
     return result.count > 0;
   } catch (error) {
     logger.error(`Error updating assignment notes assignmentId=${assignmentId} ${error}`);
@@ -1181,7 +1219,9 @@ export const getAllAgentAssignments = async (): Promise<AgentAssignmentInformati
         },
       },
     });
+
     logger.info(`Fetched agent assignments count=${assignments.length}`);
+
     return assignments;
   } catch (error) {
     logger.error(`Error fetching agent assignments ${error}`);
@@ -1205,6 +1245,7 @@ export const getAgentAssignmentStats = async (): Promise<AgentAssignmentStats> =
     const assignmentsByStatus = Object.values(AgentAssignmentStatus).reduce(
       (result, status) => {
         result[status] = groupedStatuses.find((group) => group.status === status)?._count._all ?? 0;
+
         return result;
       },
       {} as Record<AgentAssignmentStatus, number>,

@@ -30,6 +30,7 @@ const completedReports = async (where: Prisma.VerificationReportWhereInput) => {
   const average = durations.length
     ? Math.round((durations.reduce((a, b) => a + b, 0) / durations.length / DAY_MS) * 10) / 10
     : null;
+
   return { count: reports.length, averageDays: average };
 };
 
@@ -74,6 +75,7 @@ export const getUsers = async (type: UserListType, search: string, page: number,
     prismaClient.user.count({ where: roleWhere(ROLE.CLIENT) }),
     prismaClient.user.count({ where: roleWhere(ROLE.AGENT) }),
   ]);
+
   return {
     data,
     meta: { page, limit, totalItems, totalPages: Math.ceil(totalItems / limit) },
@@ -96,6 +98,7 @@ export const getClientProfile = async (id: string) => {
       createdAt: true,
     },
   });
+
   if (!user) return null;
 
   const paid = { status: PaymentStatus.SUCCESS };
@@ -113,6 +116,7 @@ export const getClientProfile = async (id: string) => {
       select: activitySelect,
     }),
   ]);
+
   return {
     user,
     stats: {
@@ -138,6 +142,7 @@ export const getAgentProfile = async (id: string) => {
       user: { select: { id: true, email: true, phone: true, profilePhoto: true, status: true } },
     },
   });
+
   if (!agent) return null;
 
   const [activeAssignments, properties, completed, reviewed, approved] = await Promise.all([
@@ -158,6 +163,7 @@ export const getAgentProfile = async (id: string) => {
       where: { submittedByAgentId: id, reviewStatus: ReportReviewStatus.APPROVED },
     }),
   ]);
+
   return {
     agent,
     suspended: agent.status === AgentStatus.INACTIVE || agent.user.status === UserStatus.SUSPENDED,
@@ -224,6 +230,7 @@ export const createAgent = async ({
     },
   });
   const agent = user.verificationAgent!;
+
   return {
     id: agent.id,
     userId: user.id,

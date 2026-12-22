@@ -21,6 +21,7 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
   token = generateToken({ id: agentUserId });
   const client = await prismaClient.user.create({
@@ -30,6 +31,7 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   clientUserId = client.id;
   const service = await prismaClient.service.create({
     data: {
@@ -37,6 +39,7 @@ beforeAll(async () => {
       slug: `report-detail-service-${suffix}`,
     },
   });
+
   serviceId = service.id;
   const type = await prismaClient.verificationType.create({
     data: {
@@ -45,6 +48,7 @@ beforeAll(async () => {
       slug: `report-detail-type-${suffix}`,
     },
   });
+
   typeId = type.id;
   const verificationRequest = await prismaClient.verificationRequest.create({
     data: {
@@ -53,10 +57,12 @@ beforeAll(async () => {
       details: { propertyAddress: "Plot 45, Lagos" },
     },
   });
+
   requestId = verificationRequest.id;
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Agent Report Detail" },
   });
+
   agentId = agent.id;
   const report = await prismaClient.verificationReport.create({
     data: {
@@ -69,6 +75,7 @@ beforeAll(async () => {
       reportUrl: "https://example.com/detail.pdf",
     },
   });
+
   reportId = report.id;
 });
 

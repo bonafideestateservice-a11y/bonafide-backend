@@ -11,9 +11,11 @@ const MAX_TOKEN_LENGTH = 4096;
 /** The trimmed FCM token, null when absent, or undefined when invalid. */
 const readFcmToken = (value: unknown) => {
   if (value === undefined || value === null) return null;
+
   if (typeof value !== "string" || !value.trim() || value.length > MAX_TOKEN_LENGTH) {
     return undefined;
   }
+
   return value.trim();
 };
 
@@ -24,9 +26,11 @@ export const registerFcmTokenHandler = async (
   next: NextFunction,
 ): Promise<void> => {
   const fcmToken = readFcmToken(req.body?.fcmToken);
+
   if (!fcmToken) return next(new BadRequestError("fcmToken is required."));
 
   const userId = (req as CustomRequest).user!.id;
+
   try {
     await saveFcmTokenForUser(userId, fcmToken);
     res.status(HttpStatusCode.OK).json({ message: "FCM token saved." });
@@ -46,11 +50,14 @@ export const logoutHandler = async (
   next: NextFunction,
 ): Promise<void> => {
   const fcmToken = readFcmToken(req.body?.fcmToken);
+
   if (fcmToken === undefined) return next(new BadRequestError("fcmToken must be a string."));
 
   const userId = (req as CustomRequest).user!.id;
+
   try {
     if (fcmToken) await deactivateFcmTokenForUser(userId, fcmToken);
+
     logger.info(`User logged out userId=${userId}`);
     res.status(HttpStatusCode.OK).json({ message: "Logged out." });
   } catch (error) {

@@ -15,11 +15,15 @@ const textQuery = (value: unknown) =>
 /** Optional whole-naira price; commas allowed. */
 const priceQuery = (value: unknown, name: string) => {
   const raw = textQuery(value);
+
   if (raw === undefined) return undefined;
+
   const price = Number(raw.replace(/,/g, ""));
+
   if (!Number.isInteger(price) || price < 0) {
     throw new BadRequestError(`${name} must be a whole number of 0 or more.`);
   }
+
   return price;
 };
 
@@ -31,15 +35,20 @@ export const getPropertiesHandler = async (
 ): Promise<void> => {
   try {
     const paging = parsePaging(req.query, 12);
+
     if (!paging) {
       throw new BadRequestError("page and limit must be positive integers (limit ≤ 100).");
     }
+
     const type = textQuery(req.query.type);
+
     if (type !== undefined && !types.includes(type as PropertyType)) {
       throw new BadRequestError("type must be HOUSE, APARTMENT, LAND or COMMERCIAL.");
     }
+
     const minPrice = priceQuery(req.query.minPrice, "minPrice");
     const maxPrice = priceQuery(req.query.maxPrice, "maxPrice");
+
     if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
       throw new BadRequestError("minPrice must not be more than maxPrice.");
     }
@@ -54,12 +63,14 @@ export const getPropertiesHandler = async (
       city: textQuery(req.query.city),
       ...paging,
     });
+
     res.status(HttpStatusCode.OK).json({
       data: result.data.map(toPropertyResponse),
       meta: result.meta,
     });
   } catch (error) {
     if (error instanceof BadRequestError) return next(error);
+
     logger.error(`Error exploring properties: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }

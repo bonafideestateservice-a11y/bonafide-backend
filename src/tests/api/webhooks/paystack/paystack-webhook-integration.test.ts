@@ -5,6 +5,7 @@ import app from "../../../../app";
 import { prismaClient } from "../../../../utils/prisma";
 
 const SECRET = "paystack-integration-secret";
+
 process.env.PAYSTACK_SECRET_KEY = SECRET;
 
 const suffix = Date.now();
@@ -21,6 +22,7 @@ const requestIds: string[] = [];
 const send = (body: object, secret = SECRET) => {
   const payload = JSON.stringify(body);
   const signature = crypto.createHmac("sha512", secret).update(payload).digest("hex");
+
   return request(app)
     .post("/api/v1/webhook/paystack")
     .set("Content-Type", "application/json")
@@ -38,7 +40,9 @@ const createRequest = async (status: VerificationStatus) => {
       details: { propertyAddress: "Lagos" },
     },
   });
+
   requestIds.push(verificationRequest.id);
+
   return verificationRequest.id;
 };
 
@@ -114,6 +118,7 @@ beforeAll(async () => {
       paystackCustomerCode: customerCode,
     },
   });
+
   userId = user.id;
 
   const agentUser = await prismaClient.user.create({
@@ -123,6 +128,7 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
   agentId = (
     await prismaClient.verificationAgent.create({
@@ -156,6 +162,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const where = { verificationRequestId: { in: requestIds } };
+
   await prismaClient.verificationReport.deleteMany({ where });
   await prismaClient.agentAssignment.deleteMany({ where });
   await prismaClient.paystackSubscription.deleteMany({ where });
@@ -203,6 +210,7 @@ describe("POST /api/v1/webhook/paystack", () => {
       const transaction = await prismaClient.transaction.findUniqueOrThrow({
         where: { providerRef: reference },
       });
+
       expect(transaction.status).toBe("SUCCESS");
       expect(transaction.paidAt).not.toBeNull();
       expect(await requestStatus(requestId)).toBe(VerificationStatus.SUBMITTED);
@@ -227,6 +235,7 @@ describe("POST /api/v1/webhook/paystack", () => {
       const subscription = await prismaClient.paystackSubscription.findUniqueOrThrow({
         where: { subscriptionCode },
       });
+
       expect(subscription.verificationRequestId).toBe(requestId);
       expect(subscription.status).toBe("ACTIVE");
     });
@@ -234,6 +243,7 @@ describe("POST /api/v1/webhook/paystack", () => {
     it("links a second subscription on the same plan to the second request", async () => {
       const secondRequestId = await createRequest(VerificationStatus.PENDING_PAYMENT);
       const secondReference = `ref-second-${suffix}`;
+
       await createTransaction(secondRequestId, secondReference, "PENDING");
       await send(chargeSuccess(secondReference));
 
@@ -244,6 +254,7 @@ describe("POST /api/v1/webhook/paystack", () => {
       const subscription = await prismaClient.paystackSubscription.findUniqueOrThrow({
         where: { subscriptionCode: secondCode },
       });
+
       expect(subscription.verificationRequestId).toBe(secondRequestId);
     });
   });
@@ -278,6 +289,7 @@ describe("POST /api/v1/webhook/paystack", () => {
       const renewal = await prismaClient.transaction.findUniqueOrThrow({
         where: { providerRef: reference },
       });
+
       expect(renewal.verificationRequestId).toBe(requestId);
       expect(renewal.status).toBe("SUCCESS");
       expect(await requestStatus(requestId)).toBe(VerificationStatus.IN_PROGRESS);
@@ -338,17 +350,20 @@ describe("POST /api/v1/webhook/paystack", () => {
       const recorded = await prismaClient.transaction.findUniqueOrThrow({
         where: { providerRef: reference },
       });
+
       expect(recorded.verificationRequestId).toBe(lateRequestId);
       expect(await requestStatus(lateRequestId)).toBe(VerificationStatus.SUBMITTED);
     });
 
     it("still ignores an unknown one-off charge (no plan) without asking for a retry", async () => {
       const response = await send(chargeSuccess(`ref-unknown-${suffix}`, { plan: null }));
+
       expect(response.status).toBe(200);
     });
 
     it("matches a renewal without a subscription code to the subscription due closest", async () => {
       const otherRequestId = await createRequest(VerificationStatus.AWAITING_RENEWAL);
+
       await prismaClient.paystackSubscription.create({
         data: {
           userId,
@@ -369,6 +384,7 @@ describe("POST /api/v1/webhook/paystack", () => {
       const renewal = await prismaClient.transaction.findUniqueOrThrow({
         where: { providerRef: reference },
       });
+
       expect(renewal.verificationRequestId).toBe(otherRequestId);
       expect(await requestStatus(otherRequestId)).toBe(VerificationStatus.SUBMITTED);
     });
@@ -378,7 +394,9 @@ describe("POST /api/v1/webhook/paystack", () => {
       const paid = await prismaClient.transaction.findMany({
         where: { verificationRequestId: requestId, status: "SUCCESS" },
       });
+
       for (const transaction of paid) await reportPeriod(requestId, transaction.id);
+
       await prismaClient.verificationRequest.update({
         where: { id: requestId },
         data: { status: VerificationStatus.AWAITING_RENEWAL },
@@ -392,6 +410,7 @@ describe("POST /api/v1/webhook/paystack", () => {
       const subscription = await prismaClient.paystackSubscription.findUniqueOrThrow({
         where: { subscriptionCode },
       });
+
       expect(subscription.status).toBe("DISABLED");
       expect(subscription.disabledAt).not.toBeNull();
       expect(await requestStatus(requestId)).toBe(VerificationStatus.COMPLETED);

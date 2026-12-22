@@ -14,6 +14,7 @@ const handle = async (error: Error) => {
   const { res } = await callHandler((req, response, next) =>
     errorHandler(error, req, response, next),
   );
+
   return { status: res.status.mock.calls[0][0], body: res.json.mock.calls[0][0] };
 };
 
@@ -30,12 +31,14 @@ describe("errorHandler", () => {
 
   it("returns 400 for an upload multer rejects", async () => {
     const result = await handle(new MulterError("LIMIT_UNEXPECTED_FILE", "photos"));
+
     expect(result.status).toBe(400);
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining("(field: photos)"));
   });
 
   it("returns 500 for anything else and logs the stack", async () => {
     const result = await handle(new Error("db down"));
+
     expect(result).toEqual({
       status: 500,
       body: { status: "error", message: "Internal server error" },

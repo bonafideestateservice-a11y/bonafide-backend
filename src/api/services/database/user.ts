@@ -6,7 +6,9 @@ import { logger } from "../../../utils/logger";
 export const findUserByEmail = async (email: string): Promise<User | null> => {
   try {
     const user = await prismaClient.user.findUnique({ where: { email } });
+
     logger.info(`User lookup by email found=${!!user}`);
+
     return user;
   } catch (error) {
     logger.error(`Error finding user by email ${error}`);

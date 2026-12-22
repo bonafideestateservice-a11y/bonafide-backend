@@ -43,6 +43,7 @@ describe("POST /api/v1/admin/property-requests/:id/notices", () => {
         .send(body);
     const client = await fx.createUser("CLIENT", "client2");
     const purchase = await fx.createPurchase(client.id, "SUBMITTED");
+
     expect((await send(purchase.id, { title: "Notice" })).status).toBe(400);
     expect((await send("missing", { title: "Notice", message: "Hi" })).status).toBe(404);
   });

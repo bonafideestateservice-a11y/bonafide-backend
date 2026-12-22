@@ -31,6 +31,7 @@ describe("POST /api/v1/client/verification-requests (integration, real DB)", () 
       email: testEmail,
       fullName: "Post Verification Request Test User",
     });
+
     testUserId = user.id;
     authToken = generateToken({ id: user.id });
 
@@ -40,6 +41,7 @@ describe("POST /api/v1/client/verification-requests (integration, real DB)", () 
         slug: `post-verification-service-${testSuffix}`,
       },
     });
+
     serviceId = service.id;
 
     const verificationType = await createVerificationType({
@@ -48,11 +50,13 @@ describe("POST /api/v1/client/verification-requests (integration, real DB)", () 
       slug: `post-property-verification-${testSuffix}`,
       icon: "property",
     });
+
     verificationTypeId = verificationType.id;
 
     let constructionType = await prismaClient.verificationType.findUnique({
       where: { slug: "construction-progress" },
     });
+
     if (!constructionType) {
       constructionType = await createVerificationType({
         serviceId,
@@ -62,11 +66,13 @@ describe("POST /api/v1/client/verification-requests (integration, real DB)", () 
       });
       createdConstructionType = true;
     }
+
     constructionTypeId = constructionType.id;
 
     let businessType = await prismaClient.verificationType.findUnique({
       where: { slug: "business-verification" },
     });
+
     if (!businessType) {
       businessType = await createVerificationType({
         serviceId,
@@ -76,6 +82,7 @@ describe("POST /api/v1/client/verification-requests (integration, real DB)", () 
       });
       createdBusinessType = true;
     }
+
     businessTypeId = businessType.id;
   });
 
@@ -85,29 +92,35 @@ describe("POST /api/v1/client/verification-requests (integration, real DB)", () 
         where: { id: verificationRequestId },
       });
     }
+
     if (constructionRequestId) {
       await prismaClient.verificationRequest.delete({
         where: { id: constructionRequestId },
       });
     }
+
     if (businessRequestId) {
       await prismaClient.verificationRequest.delete({
         where: { id: businessRequestId },
       });
     }
+
     await prismaClient.verificationType.delete({
       where: { id: verificationTypeId },
     });
+
     if (createdConstructionType) {
       await prismaClient.verificationType.delete({
         where: { id: constructionTypeId },
       });
     }
+
     if (createdBusinessType) {
       await prismaClient.verificationType.delete({
         where: { id: businessTypeId },
       });
     }
+
     await prismaClient.service.delete({ where: { id: serviceId } });
     await deleteClient({ id: testUserId });
     await prismaClient.$disconnect();
@@ -172,6 +185,7 @@ describe("POST /api/v1/client/verification-requests (integration, real DB)", () 
     const storedRequest = await prismaClient.verificationRequest.findUnique({
       where: { id: verificationRequestId },
     });
+
     expect(storedRequest).toEqual(
       expect.objectContaining({
         userId: testUserId,
@@ -206,6 +220,7 @@ describe("POST /api/v1/client/verification-requests (integration, real DB)", () 
     const storedRequest = await prismaClient.verificationRequest.findUnique({
       where: { id: constructionRequestId },
     });
+
     expect(storedRequest).toEqual(
       expect.objectContaining({
         userId: testUserId,
@@ -243,6 +258,7 @@ describe("POST /api/v1/client/verification-requests (integration, real DB)", () 
     const storedRequest = await prismaClient.verificationRequest.findUnique({
       where: { id: businessRequestId },
     });
+
     expect(storedRequest).toEqual(
       expect.objectContaining({
         userId: testUserId,

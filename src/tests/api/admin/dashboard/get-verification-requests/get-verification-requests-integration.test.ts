@@ -25,6 +25,7 @@ beforeAll(async () => {
       role: "ADMIN",
     },
   });
+
   adminId = admin.id;
   adminToken = generateToken({ id: admin.id });
 
@@ -34,6 +35,7 @@ beforeAll(async () => {
     role: "CLIENT" as const,
   }));
   const clients = await Promise.all(clientData.map((data) => prismaClient.user.create({ data })));
+
   clientIds = clients.map((client) => client.id);
 
   const agentUser = await prismaClient.user.create({
@@ -43,6 +45,7 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
 
   const service = await prismaClient.service.create({
@@ -51,6 +54,7 @@ beforeAll(async () => {
       slug: `verification-requests-service-${suffix}`,
     },
   });
+
   serviceId = service.id;
 
   const type = await prismaClient.verificationType.create({
@@ -60,6 +64,7 @@ beforeAll(async () => {
       slug: `verification-requests-type-${suffix}`,
     },
   });
+
   typeId = type.id;
 
   const existingPremiumTier = await prismaClient.verificationTier.findUnique({
@@ -75,6 +80,7 @@ beforeAll(async () => {
         quoteRequired: true,
       },
     }));
+
   premiumTierId = premiumTier.id;
   createdPremiumTier = !existingPremiumTier;
 
@@ -118,6 +124,7 @@ beforeAll(async () => {
       }),
     ),
   );
+
   requestIds = verificationRequests.map((item) => item.id);
   const quote = await prismaClient.premiumQuote.create({
     data: {
@@ -126,11 +133,13 @@ beforeAll(async () => {
       status: "REQUESTED",
     },
   });
+
   quoteId = quote.id;
 
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Verification Requests Agent", region: "Lagos" },
   });
+
   agentId = agent.id;
 
   const assigned = await prismaClient.agentAssignment.create({
@@ -140,6 +149,7 @@ beforeAll(async () => {
       status: "ASSIGNED",
     },
   });
+
   assignmentIds.push(assigned.id);
 
   const inProgress = await prismaClient.agentAssignment.create({
@@ -149,20 +159,27 @@ beforeAll(async () => {
       status: "INSPECTION_SCHEDULED",
     },
   });
+
   assignmentIds.push(inProgress.id);
 });
 
 afterAll(async () => {
   if (!adminId) {
     await prismaClient.$disconnect();
+
     return;
   }
+
   await prismaClient.agentAssignment.deleteMany({ where: { id: { in: assignmentIds } } });
+
   if (quoteId) await prismaClient.premiumQuote.delete({ where: { id: quoteId } });
+
   await prismaClient.verificationRequest.deleteMany({ where: { id: { in: requestIds } } });
+
   if (createdPremiumTier) {
     await prismaClient.verificationTier.delete({ where: { id: premiumTierId } });
   }
+
   await prismaClient.verificationAgent.delete({ where: { id: agentId } });
   await prismaClient.verificationType.delete({ where: { id: typeId } });
   await prismaClient.service.delete({ where: { id: serviceId } });
@@ -175,12 +192,14 @@ afterAll(async () => {
 describe("GET /api/v1/admin/verification-requests", () => {
   it("requires authentication and admin access", async () => {
     const unauthenticated = await request(app).get("/api/v1/admin/verification-requests");
+
     expect(unauthenticated.status).toBe(401);
 
     const clientToken = generateToken({ id: clientIds[0] });
     const nonAdmin = await request(app)
       .get("/api/v1/admin/verification-requests")
       .set("Authorization", `Bearer ${clientToken}`);
+
     expect(nonAdmin.status).toBe(403);
   });
 

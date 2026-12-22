@@ -35,11 +35,13 @@ describe("POST /api/v1/client/properties/:id/inquiries", () => {
 
   it("returns 400 without a message", async () => {
     const property = await fx.createProperty();
+
     expect((await inquire(property.id, {})).status).toBe(400);
   });
 
   it("returns 404 for unpublished properties", async () => {
     const draft = await fx.createProperty({ isPublished: false });
+
     expect((await inquire(draft.id, { message: "Hi" })).status).toBe(404);
   });
 
@@ -48,6 +50,7 @@ describe("POST /api/v1/client/properties/:id/inquiries", () => {
     const response = await request(app)
       .post(`/api/v1/client/properties/${property.id}/inquiries`)
       .send({ message: "Hi" });
+
     expect(response.status).toBe(401);
   });
 });

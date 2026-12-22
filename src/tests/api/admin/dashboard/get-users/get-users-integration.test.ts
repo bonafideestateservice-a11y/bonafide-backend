@@ -31,11 +31,13 @@ describe("GET /api/v1/admin/users", () => {
       "CLIENT",
     ]);
     const agent = response.body.data.find((u: { type: string }) => u.type === "AGENT");
+
     expect(agent).toMatchObject({ status: "SUSPENDED", agentId: expect.any(String) });
   });
 
   it("filters by type", async () => {
     const response = await get(`search=${fx.tag}&type=client`);
+
     expect(response.body.data).toHaveLength(1);
     expect(response.body.data[0]).toMatchObject({ type: "CLIENT", status: "ACTIVE" });
   });

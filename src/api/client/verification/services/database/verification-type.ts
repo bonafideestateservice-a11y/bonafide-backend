@@ -30,7 +30,9 @@ export const createVerificationType = async (
     const verificationType = await prismaClient.verificationType.create({
       data,
     });
+
     logger.info(`Verification type created successfully verificationTypeId=${verificationType.id}`);
+
     return verificationType;
   } catch (error) {
     logger.error(`Error creating verification type ${error}`);
@@ -43,7 +45,9 @@ export const getAllVerificationTypes = async (): Promise<VerificationType[]> => 
     const verificationTypes = await prismaClient.verificationType.findMany({
       orderBy: { createdAt: "desc" },
     });
+
     logger.info(`Fetched all verification types count=${verificationTypes.length}`);
+
     return verificationTypes;
   } catch (error) {
     logger.error(`Error fetching verification types ${error}`);
@@ -77,9 +81,11 @@ export const getVerificationTypesForService = async (
     });
 
     const verificationTypes = service?.verificationTypes ?? [];
+
     logger.info(
       `Fetched verification types service=${serviceSlug} count=${verificationTypes.length}`,
     );
+
     return verificationTypes;
   } catch (error) {
     logger.error(`Error fetching verification types for service ${serviceSlug} ${error}`);
@@ -97,9 +103,11 @@ export const findVerificationType = async (
     const verificationType = await prismaClient.verificationType.findUnique({
       where,
     });
+
     logger.info(
       `Verification type lookup criteria=${JSON.stringify(unique)} found=${!!verificationType}`,
     );
+
     return verificationType;
   } catch (error) {
     logger.error(`Error finding verification type ${error} criteria=${JSON.stringify(unique)}`);
@@ -113,7 +121,9 @@ export const updateVerificationType = async (
 ): Promise<VerificationType> => {
   try {
     const updated = await prismaClient.verificationType.update({ where, data });
+
     logger.info(`Verification type updated successfully verificationTypeId=${updated.id}`);
+
     return updated;
   } catch (error) {
     logger.error(`Error updating verification type ${error}`);
@@ -126,7 +136,9 @@ export const deleteVerificationType = async (
 ): Promise<VerificationType> => {
   try {
     const deleted = await prismaClient.verificationType.delete({ where });
+
     logger.info(`Verification type deleted successfully verificationTypeId=${deleted.id}`);
+
     return deleted;
   } catch (error) {
     logger.error(`Error deleting verification type ${error}`);

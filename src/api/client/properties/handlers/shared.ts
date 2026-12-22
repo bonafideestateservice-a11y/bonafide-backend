@@ -17,7 +17,9 @@ export const createRequestHandler =
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const result = await createPropertyRequest(userIdOf(req), req.params.id, type);
+
       if (!result) return next(new NotFoundError("Property not found."));
+
       // 200 with the open request when one already exists, so a repeat never duplicates it.
       res
         .status(result.created ? HttpStatusCode.CREATED : HttpStatusCode.OK)

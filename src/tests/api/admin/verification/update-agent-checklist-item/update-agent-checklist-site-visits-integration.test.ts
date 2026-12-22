@@ -39,6 +39,7 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   userIds = [agentUser.id, client.id];
   clientId = client.id;
   agentToken = generateToken({ id: agentUser.id });
@@ -49,6 +50,7 @@ beforeAll(async () => {
       slug: `site-visit-workflow-service-${suffix}`,
     },
   });
+
   serviceId = service.id;
 
   const verificationType = await prismaClient.verificationType.create({
@@ -58,12 +60,14 @@ beforeAll(async () => {
       slug: `site-visit-workflow-type-${suffix}`,
     },
   });
+
   verificationTypeId = verificationType.id;
 
   const existingTier = await prismaClient.verificationTier.findUnique({
     where: { code: VerificationTierCode.BASIC },
     select: { id: true },
   });
+
   if (existingTier) {
     verificationTierId = existingTier.id;
   } else {
@@ -75,6 +79,7 @@ beforeAll(async () => {
         priceUsdCents: 2500,
       },
     });
+
     verificationTierId = tier.id;
     createdVerificationTier = true;
   }
@@ -88,11 +93,13 @@ beforeAll(async () => {
       details: { propertyAddress: "1 Test Street" },
     },
   });
+
   verificationRequestId = verificationRequest.id;
 
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUser.id, name: "Site Visit Workflow Agent" },
   });
+
   agentId = agent.id;
 
   const transaction = await prismaClient.transaction.create({
@@ -124,6 +131,7 @@ beforeAll(async () => {
       requiredSiteVisits: 2,
     },
   });
+
   subscriptionPeriodId = period.id;
 
   const assignment = await prismaClient.agentAssignment.create({
@@ -134,6 +142,7 @@ beforeAll(async () => {
       status: "ACCEPTED",
     },
   });
+
   assignmentId = assignment.id;
 
   await prismaClient.verificationChecklistItem.create({
@@ -167,15 +176,21 @@ afterAll(async () => {
     await prismaClient.transaction.deleteMany({ where: { verificationRequestId } });
     await prismaClient.verificationRequest.deleteMany({ where: { id: verificationRequestId } });
   }
+
   if (agentId) await prismaClient.verificationAgent.deleteMany({ where: { id: agentId } });
+
   if (verificationTypeId) {
     await prismaClient.verificationType.deleteMany({ where: { id: verificationTypeId } });
   }
+
   if (serviceId) await prismaClient.service.deleteMany({ where: { id: serviceId } });
+
   if (createdVerificationTier) {
     await prismaClient.verificationTier.deleteMany({ where: { id: verificationTierId } });
   }
+
   if (userIds.length) await prismaClient.user.deleteMany({ where: { id: { in: userIds } } });
+
   await prismaClient.$disconnect();
 });
 
@@ -214,6 +229,7 @@ describe("Recurring site-visit checklist synchronization", () => {
     const siteVisitItems = start.body.checklist.filter((item: { id: string; sectionKey: string }) =>
       item.sectionKey.startsWith("site_visit_"),
     );
+
     for (const [index, item] of siteVisitItems.entries()) {
       const response = await request(app)
         .patch(`/api/v1/admin/verification/agent-assignments/${assignmentId}/checklist/${item.id}`)
@@ -227,6 +243,7 @@ describe("Recurring site-visit checklist synchronization", () => {
           filename: `site-${index + 1}.jpg`,
           contentType: "image/jpeg",
         });
+
       expect(response.status).toBe(200);
     }
 
@@ -234,12 +251,14 @@ describe("Recurring site-visit checklist synchronization", () => {
       where: { subscriptionPeriodId },
       orderBy: { visitNumber: "asc" },
     });
+
     expect(visits.map((visit) => visit.status)).toEqual(["COMPLETED", "COMPLETED"]);
     expect(visits.every((visit) => visit.completedAt instanceof Date)).toBe(true);
 
     const period = await prismaClient.subscriptionPeriod.findUniqueOrThrow({
       where: { id: subscriptionPeriodId },
     });
+
     expect(period.completedSiteVisits).toBe(2);
 
     const retry = await request(app)
@@ -248,6 +267,7 @@ describe("Recurring site-visit checklist synchronization", () => {
       )
       .set("Authorization", `Bearer ${agentToken}`)
       .send({ status: "COMPLETE" });
+
     expect(retry.status).toBe(200);
     await expect(
       prismaClient.subscriptionPeriod.findUniqueOrThrow({ where: { id: subscriptionPeriodId } }),

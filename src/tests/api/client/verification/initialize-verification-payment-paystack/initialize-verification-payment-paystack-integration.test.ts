@@ -24,6 +24,7 @@ beforeAll(async () => {
   client = await fx.createUser("CLIENT", "client", "NG");
   // A paid request gives us the fixture's verification type to hang a dual-currency plan on.
   const { verificationTypeId } = await fx.createPaidRequest(client.id);
+
   planId = (
     await prismaClient.verificationPlan.create({
       data: {
@@ -41,6 +42,7 @@ afterEach(() => {
 });
 afterAll(async () => {
   const where = { verificationRequestId: { in: requestIds } };
+
   await prismaClient.transaction.deleteMany({ where });
   await prismaClient.verificationRequest.deleteMany({ where: { id: { in: requestIds } } });
   await prismaClient.verificationPlan.delete({ where: { id: planId } });
@@ -62,6 +64,7 @@ const startPayment = async () => {
       details: { propertyType: "HOUSE", propertyAddress: "Lekki, Lagos" },
     },
   });
+
   requestIds.push(draft.id);
   const response = await request(app)
     .post(`/api/v1/client/verification-requests/${draft.id}/payment/initialize-paystack`)
@@ -69,6 +72,7 @@ const startPayment = async () => {
   const transaction = await prismaClient.transaction.findFirst({
     where: { verificationRequestId: draft.id },
   });
+
   return { response, transaction };
 };
 
@@ -84,7 +88,9 @@ const draftRequest = async () => {
       details: { propertyType: "HOUSE", propertyAddress: "Lekki, Lagos" },
     },
   });
+
   requestIds.push(draft.id);
+
   return draft.id;
 };
 
@@ -92,8 +98,11 @@ const pay = (id: string, token: string | null = client.token, key?: string) => {
   const call = request(app).post(
     `/api/v1/client/verification-requests/${id}/payment/initialize-paystack`,
   );
+
   if (token) call.set("Authorization", `Bearer ${token}`);
+
   if (key) call.set("Idempotency-Key", key);
+
   return call;
 };
 
@@ -138,6 +147,7 @@ describe("POST /api/v1/client/verification-requests/:id/payment/initialize-payst
       where: { id },
       include: { user: true, transactions: true },
     });
+
     expect(saved.status).toBe("PENDING_PAYMENT");
     expect(saved.user.paystackCustomerCode).toMatch(/^CUS_test_/);
     expect(saved.transactions).toHaveLength(1);
@@ -151,6 +161,7 @@ describe("POST /api/v1/client/verification-requests/:id/payment/initialize-payst
   it("returns 409 once the request has been paid", async () => {
     process.env.PAYSTACK_SECRET_KEY = "sk_live_abc";
     const id = await draftRequest();
+
     await pay(id);
     await prismaClient.transaction.updateMany({
       where: { verificationRequestId: id },
@@ -180,6 +191,7 @@ describe("POST /api/v1/client/verification-requests/:id/payment/initialize-payst
   it("returns 403 for another client's request, 404 for an unknown one and 401 without a token", async () => {
     const id = await draftRequest();
     const other = await fx.createUser("CLIENT", "other");
+
     expect((await pay(id, other.token)).status).toBe(403);
     expect((await pay("missing")).status).toBe(404);
     expect((await pay(id, null)).status).toBe(401);

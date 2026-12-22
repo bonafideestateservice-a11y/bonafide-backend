@@ -28,18 +28,21 @@ describe("notification handlers (unit)", () => {
       user,
       query: { page: "2", limit: "5", unreadOnly: "true" },
     });
+
     expect(list).toHaveBeenCalledWith("admin-1", { page: 2, limit: 5, unreadOnly: true });
     expect(res.status).toHaveBeenCalledWith(200);
   });
 
   it("rejects bad paging", async () => {
     const { next } = await callHandler(getNotificationsHandler, { user, query: { limit: "0" } });
+
     expect(errorStatus(next)).toBe(400);
   });
 
   it("marks one notification read", async () => {
     markRead.mockResolvedValue({ count: 1 });
     const { res } = await callHandler(markNotificationReadHandler, { user, params: { id: "n1" } });
+
     expect(markRead).toHaveBeenCalledWith("admin-1", "n1");
     expect(res.json).toHaveBeenCalledWith({ id: "n1", read: true });
   });
@@ -47,12 +50,14 @@ describe("notification handlers (unit)", () => {
   it("returns 404 for a notification that isn't the caller's", async () => {
     markRead.mockResolvedValue({ count: 0 });
     const { next } = await callHandler(markNotificationReadHandler, { user, params: { id: "x" } });
+
     expect(errorStatus(next)).toBe(404);
   });
 
   it("marks all read and reports how many", async () => {
     markRead.mockResolvedValue({ count: 3 });
     const { res } = await callHandler(markAllNotificationsReadHandler, { user });
+
     expect(markRead).toHaveBeenCalledWith("admin-1");
     expect(res.json).toHaveBeenCalledWith({ updated: 3 });
   });
@@ -60,6 +65,7 @@ describe("notification handlers (unit)", () => {
   it("returns 500 when the query fails", async () => {
     list.mockRejectedValue(new Error("db down"));
     const { next } = await callHandler(getNotificationsHandler, { user });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

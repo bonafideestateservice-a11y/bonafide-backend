@@ -22,6 +22,7 @@ export const getVerificationRequestFullReport = async (
 ): Promise<void> => {
   try {
     const verificationRequestId = req.params.id;
+
     if (!verificationRequestId?.trim()) {
       return next(new NotFoundError("Verification request not found."));
     }
@@ -34,6 +35,7 @@ export const getVerificationRequestFullReport = async (
 
     // Recurring requests have one report per paid period; show the latest.
     const report = fullReport?.reports[0];
+
     if (!fullReport || !report) {
       return next(new NotFoundError("Verification report not found."));
     }
@@ -53,6 +55,7 @@ export const getVerificationRequestFullReport = async (
       !Array.isArray(fullReport.details)
     ) {
       const details = fullReport.details as Record<string, string | undefined>;
+
       propertyDetails = {
         name: details.propertyName || propertyDetails.name,
         address: details.propertyAddress || propertyDetails.address,
@@ -84,6 +87,7 @@ export const getVerificationRequestFullReport = async (
         : toClientReportFindings(
             createVerificationReportFindings(fullReport.verificationTier, reportChecklistItems),
           );
+
     if (checklistItems) {
       for (const item of checklistItems) {
         if (item.media) {
@@ -100,11 +104,14 @@ export const getVerificationRequestFullReport = async (
     // The prompt asks for: ownershipFindings: string. We will parse it from findings if possible, or return a default string.
     let ownershipFindings = "Verification completed.";
     const rawFindings: Finding[] = [];
+
     if (report.findings && Array.isArray(report.findings)) {
       const findingsArray = report.findings as Finding[];
+
       findingsArray.forEach((f) => rawFindings.push(f));
 
       const ownershipItem = findingsArray.find((f) => f.label?.toLowerCase().includes("ownership"));
+
       if (ownershipItem && ownershipItem.value) {
         ownershipFindings = ownershipItem.value;
       } else {
@@ -114,16 +121,21 @@ export const getVerificationRequestFullReport = async (
       // Fallback for plotSize, builtYear, type from findings if they are missing in details
       if (propertyDetails.type === "Not provided") {
         const typeItem = findingsArray.find((f) => f.label?.toLowerCase().includes("type"));
+
         if (typeItem) propertyDetails.type = typeItem.value as string;
       }
+
       if (propertyDetails.plotSize === "Not provided") {
         const plotItem = findingsArray.find(
           (f) => f.label?.toLowerCase().includes("plot") || f.label?.toLowerCase().includes("size"),
         );
+
         if (plotItem) propertyDetails.plotSize = plotItem.value as string;
       }
+
       if (propertyDetails.builtYear === "Not provided") {
         const yearItem = findingsArray.find((f) => f.label?.toLowerCase().includes("year"));
+
         if (yearItem) propertyDetails.builtYear = yearItem.value as string;
       }
     }

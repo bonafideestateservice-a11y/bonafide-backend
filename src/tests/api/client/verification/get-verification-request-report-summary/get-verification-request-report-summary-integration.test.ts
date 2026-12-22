@@ -31,6 +31,7 @@ describe("GET /api/v1/client/verification-requests/:id/report-summary (integrati
       email: testEmail,
       fullName: "Report Summary Test User",
     });
+
     testUserId = user.id;
     authToken = generateToken({ id: user.id });
 
@@ -40,6 +41,7 @@ describe("GET /api/v1/client/verification-requests/:id/report-summary (integrati
         slug: `summary-service-${testSuffix}`,
       },
     });
+
     serviceId = service.id;
 
     const verificationType = await createVerificationType({
@@ -48,6 +50,7 @@ describe("GET /api/v1/client/verification-requests/:id/report-summary (integrati
       slug: `summary-property-verification-${testSuffix}`,
       icon: "property",
     });
+
     verificationTypeId = verificationType.id;
 
     const verificationPlan = await createVerificationPlan({
@@ -58,6 +61,7 @@ describe("GET /api/v1/client/verification-requests/:id/report-summary (integrati
       priceUsdCents: 4500,
       priceNgnKobo: 7200000,
     });
+
     verificationPlanId = verificationPlan.id;
 
     const verificationRequest = await createVerificationRequest({
@@ -70,6 +74,7 @@ describe("GET /api/v1/client/verification-requests/:id/report-summary (integrati
         propertyAddress: "123 Summary Ave",
       },
     });
+
     verificationRequestId = verificationRequest.id;
 
     // Create an agent user and agent profile
@@ -80,6 +85,7 @@ describe("GET /api/v1/client/verification-requests/:id/report-summary (integrati
         role: "AGENT",
       },
     });
+
     agentUserId = agentUser.id;
 
     const agent = await prismaClient.verificationAgent.create({
@@ -129,6 +135,7 @@ describe("GET /api/v1/client/verification-requests/:id/report-summary (integrati
         reviewStatus: "APPROVED",
       },
     });
+
     verificationReportId = report.id;
   });
 
@@ -138,6 +145,7 @@ describe("GET /api/v1/client/verification-requests/:id/report-summary (integrati
         where: { id: verificationReportId },
       });
     }
+
     // Delete documents first
     await prismaClient.document.deleteMany({
       where: { verificationRequestId },
@@ -154,24 +162,29 @@ describe("GET /api/v1/client/verification-requests/:id/report-summary (integrati
     await prismaClient.agentAssignment.deleteMany({
       where: { verificationRequestId },
     });
+
     if (verificationRequestId) {
       await prismaClient.verificationRequest.delete({
         where: { id: verificationRequestId },
       });
     }
+
     if (verificationPlanId) {
       await prismaClient.verificationPlan.delete({
         where: { id: verificationPlanId },
       });
     }
+
     if (verificationTypeId) {
       await prismaClient.verificationType.delete({
         where: { id: verificationTypeId },
       });
     }
+
     if (serviceId) {
       await prismaClient.service.delete({ where: { id: serviceId } });
     }
+
     if (testUserId) {
       await deleteClient({ id: testUserId });
     }
@@ -189,6 +202,7 @@ describe("GET /api/v1/client/verification-requests/:id/report-summary (integrati
 
   it("returns 401 without authentication", async () => {
     const res = await request(app).get(endpoint());
+
     expect(res.status).toBe(401);
   });
 
@@ -196,6 +210,7 @@ describe("GET /api/v1/client/verification-requests/:id/report-summary (integrati
     const res = await request(app)
       .get(`/api/v1/client/verification-requests/req-99999/report-summary`)
       .set("Authorization", `Bearer ${authToken}`);
+
     expect(res.status).toBe(404);
   });
 

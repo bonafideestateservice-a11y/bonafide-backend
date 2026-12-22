@@ -18,6 +18,7 @@ beforeAll(async () => {
   const agentUser = await prismaClient.user.create({
     data: { fullName: "Detail Agent", email: `detail-agent-${suffix}@example.com`, role: "AGENT" },
   });
+
   agentUserId = agentUser.id;
   token = generateToken({ id: agentUserId });
   const client = await prismaClient.user.create({
@@ -28,14 +29,17 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   clientUserId = client.id;
   const service = await prismaClient.service.create({
     data: { name: `Detail Service ${suffix}`, slug: `detail-service-${suffix}` },
   });
+
   serviceId = service.id;
   const type = await prismaClient.verificationType.create({
     data: { serviceId, name: "Property Verification", slug: `detail-type-${suffix}` },
   });
+
   typeId = type.id;
   const verificationRequest = await prismaClient.verificationRequest.create({
     data: {
@@ -44,6 +48,7 @@ beforeAll(async () => {
       details: { propertyAddress: "Plot 45, Lekki Phase 1, Lagos" },
     },
   });
+
   requestId = verificationRequest.id;
   const transaction = await prismaClient.transaction.create({
     data: {
@@ -54,10 +59,12 @@ beforeAll(async () => {
       status: "SUCCESS",
     },
   });
+
   transactionId = transaction.id;
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Detail Agent" },
   });
+
   agentId = agent.id;
   const assignment = await prismaClient.agentAssignment.create({
     data: {
@@ -67,6 +74,7 @@ beforeAll(async () => {
       scheduledAt: new Date("2026-01-24T16:00:00.000Z"),
     },
   });
+
   assignmentId = assignment.id;
 });
 

@@ -16,6 +16,7 @@ export interface SendTemplateEmailParams {
 
 export async function sendTemplateEmail({ to, content }: SendTemplateEmailParams) {
   const html = renderHtmlEmail(content);
+
   if (html) {
     return clientSendMail({
       email_address: to.email,
@@ -26,6 +27,7 @@ export async function sendTemplateEmail({ to, content }: SendTemplateEmailParams
   }
 
   const templateKey = getEmailTemplateKey(content.template);
+
   if (!templateKey) {
     throw new EmailTemplateNotConfiguredError(content.template);
   }

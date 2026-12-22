@@ -34,6 +34,7 @@ function buildMockReqRes(body: Record<string, unknown>) {
     json: jest.fn(),
   } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -44,6 +45,7 @@ describe("signUp handler (unit)", () => {
 
   it("returns 400 when fullName is missing", async () => {
     const { req, res, next } = buildMockReqRes({ email: "test@test.com", password: "password123" });
+
     await signUp(req, res, next);
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: HttpStatusCode.BAD_REQUEST }),
@@ -56,6 +58,7 @@ describe("signUp handler (unit)", () => {
       email: "test@test.com",
       password: "short",
     });
+
     await signUp(req, res, next);
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: HttpStatusCode.BAD_REQUEST }),

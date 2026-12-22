@@ -38,6 +38,7 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
   agentToken = generateToken({ id: agentUser.id });
 
@@ -49,11 +50,13 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   clientId = client.id;
 
   const service = await prismaClient.service.create({
     data: { name: `Report Workflow Service ${suffix}`, slug: `report-workflow-service-${suffix}` },
   });
+
   serviceId = service.id;
 
   const verificationType = await prismaClient.verificationType.create({
@@ -63,6 +66,7 @@ beforeAll(async () => {
       slug: `report-workflow-type-${suffix}`,
     },
   });
+
   verificationTypeId = verificationType.id;
 
   const verificationRequest = await prismaClient.verificationRequest.create({
@@ -73,11 +77,13 @@ beforeAll(async () => {
       details: { propertyAddress: "Plot 45, Lagos" },
     },
   });
+
   verificationRequestId = verificationRequest.id;
 
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Report Workflow Agent" },
   });
+
   agentId = agent.id;
 
   const assignment = await prismaClient.agentAssignment.create({
@@ -88,6 +94,7 @@ beforeAll(async () => {
       additionalNotes: "Inspection completed.",
     },
   });
+
   assignmentId = assignment.id;
 
   const completeItem = await prismaClient.verificationChecklistItem.create({
@@ -98,6 +105,7 @@ beforeAll(async () => {
       sortOrder: 0,
     },
   });
+
   completeItemId = completeItem.id;
   const pendingItem = await prismaClient.verificationChecklistItem.create({
     data: {
@@ -107,7 +115,9 @@ beforeAll(async () => {
       sortOrder: 1,
     },
   });
+
   pendingItemId = pendingItem.id;
+
   for (const [sortOrder, label] of [
     [2, "Title deeds and documentation verification"],
     [3, "Valuation verification"],
@@ -121,6 +131,7 @@ beforeAll(async () => {
         sortOrder,
       },
     });
+
     otherItemIds.push(item.id);
   }
 
@@ -142,25 +153,35 @@ afterAll(async () => {
     const checklistIds = [completeItemId, pendingItemId, ...otherItemIds].filter(
       (id): id is string => Boolean(id),
     );
+
     if (checklistIds.length > 0) {
       await prismaClient.verificationChecklistItem.deleteMany({
         where: { id: { in: checklistIds } },
       });
     }
+
     if (reportId) await prismaClient.verificationReport.delete({ where: { id: reportId } });
+
     if (assignmentId) await prismaClient.agentAssignment.delete({ where: { id: assignmentId } });
+
     await prismaClient.transaction.deleteMany({ where: { verificationRequestId } });
     await prismaClient.verificationRequest.deleteMany({ where: { id: verificationRequestId } });
   }
+
   if (agentId) await prismaClient.verificationAgent.deleteMany({ where: { id: agentId } });
+
   if (verificationTypeId) {
     await prismaClient.verificationType.deleteMany({ where: { id: verificationTypeId } });
   }
+
   if (serviceId) await prismaClient.service.deleteMany({ where: { id: serviceId } });
+
   const userIds = [agentUserId, clientId].filter((id): id is string => Boolean(id));
+
   if (userIds.length > 0) {
     await prismaClient.user.deleteMany({ where: { id: { in: userIds } } });
   }
+
   await prismaClient.$disconnect();
 });
 
@@ -223,6 +244,7 @@ describe("Agent assignment report workflow", () => {
       where: { id: reportId },
       include: { checklistItems: { select: { id: true } } },
     });
+
     expect(report.additionalNotes).toBe("Inspection completed.");
     expect(report.submittedByAgentId).toBe(agentId);
     expect(report.reviewStatus).toBe("APPROVED");

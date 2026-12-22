@@ -21,6 +21,7 @@ function buildMockReqRes(body: Record<string, unknown> = {}) {
   } as unknown as Request;
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -58,6 +59,7 @@ describe("updateAgentAssignmentNotes handler (unit)", () => {
     await updateAgentAssignmentNotes(req, res, next);
 
     const serializedNotes = '{"access":["call","text"],"confirmed":true}';
+
     expect(mockedUpdateNotes).toHaveBeenCalledWith("agent-1", "assignment-1", serializedNotes);
     expect(res.json).toHaveBeenCalledWith({
       id: "assignment-1",

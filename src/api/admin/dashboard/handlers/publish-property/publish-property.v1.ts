@@ -15,10 +15,13 @@ export const publishPropertyHandler = async (
 ): Promise<void> => {
   try {
     const isPublished = req.body?.isPublished;
+
     if (typeof isPublished !== "boolean") {
       return next(new BadRequestError("isPublished must be true or false."));
     }
+
     const property = await publishProperty(req.params.id, isPublished);
+
     res.status(HttpStatusCode.OK).json({
       id: property.id,
       isPublished: property.isPublished,
@@ -28,6 +31,7 @@ export const publishPropertyHandler = async (
     if (error instanceof Error && "code" in error && error.code === "P2025") {
       return next(new NotFoundError("Property not found."));
     }
+
     logger.error(`Error publishing property: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }

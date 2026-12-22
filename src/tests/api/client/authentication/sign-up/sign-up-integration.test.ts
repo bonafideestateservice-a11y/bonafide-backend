@@ -14,6 +14,7 @@ describe("POST /api/v1/auth/sign-up (integration, real DB)", () => {
   beforeAll(async () => {
     // Ensure cleanup just in case a previous test failed
     const existing = await findClient({ email: TEST_EMAIL });
+
     if (existing) {
       await deleteClient({ id: existing.id });
     }
@@ -24,6 +25,7 @@ describe("POST /api/v1/auth/sign-up (integration, real DB)", () => {
     if (testUserId) {
       await deleteClient({ id: testUserId });
     }
+
     await prismaClient.$disconnect();
   });
 

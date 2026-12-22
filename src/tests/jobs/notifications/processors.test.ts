@@ -15,6 +15,7 @@ jest.mock("../../../api/services/database/notifications", () => ({
 
 jest.mock("../../../libs/zeptomail/zeptomail", () => {
   const actual = jest.requireActual("../../../libs/zeptomail/zeptomail");
+
   return { ...actual, sendTemplateEmail };
 });
 

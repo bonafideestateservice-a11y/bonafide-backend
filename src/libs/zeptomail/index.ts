@@ -79,7 +79,9 @@ export async function clientSendMail({
       subject,
       htmlbody,
     });
+
     logger.info("ZeptoMail sent successfully", { to: email_address, subject });
+
     return response;
   } catch (error) {
     logger.error("ZeptoMail send error", { to: email_address, subject, error });

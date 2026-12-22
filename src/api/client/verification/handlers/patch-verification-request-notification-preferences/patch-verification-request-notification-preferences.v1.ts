@@ -1,7 +1,15 @@
 import { NextFunction, Request, Response } from "express";
-import { ApiError, HttpStatusCode, NotFoundError, BadRequestError } from "../../../../../exceptions";
+import {
+  ApiError,
+  HttpStatusCode,
+  NotFoundError,
+  BadRequestError,
+} from "../../../../../exceptions";
 import { CustomRequest } from "../../../../../middlewares/check-jwt";
-import { findVerificationRequest, updateVerificationRequest } from "../../services/database/verification-request";
+import {
+  findVerificationRequest,
+  updateVerificationRequest,
+} from "../../services/database/verification-request";
 import { logger } from "../../../../../utils/logger";
 
 export const patchVerificationRequestNotificationPreferences = async (
@@ -18,11 +26,13 @@ export const patchVerificationRequestNotificationPreferences = async (
     }
 
     const verificationRequestId = req.params.id;
+
     if (!verificationRequestId?.trim()) {
       return next(new NotFoundError("Verification request not found."));
     }
 
     const requestExists = await findVerificationRequest({ id: verificationRequestId });
+
     if (!requestExists || requestExists.userId !== userId) {
       return next(new NotFoundError("Verification request not found."));
     }
@@ -30,21 +40,22 @@ export const patchVerificationRequestNotificationPreferences = async (
     const { notifyOnInspectionStart, notifyOnReportReady } = req.body;
 
     if (typeof notifyOnInspectionStart !== "boolean" && typeof notifyOnReportReady !== "boolean") {
-      return next(new BadRequestError("At least one notification preference must be provided as a boolean."));
+      return next(
+        new BadRequestError("At least one notification preference must be provided as a boolean."),
+      );
     }
 
     const dataToUpdate: any = {};
+
     if (typeof notifyOnInspectionStart === "boolean") {
       dataToUpdate.notifyOnInspectionStart = notifyOnInspectionStart;
     }
+
     if (typeof notifyOnReportReady === "boolean") {
       dataToUpdate.notifyOnReportReady = notifyOnReportReady;
     }
 
-    const updated = await updateVerificationRequest(
-      { id: verificationRequestId },
-      dataToUpdate
-    );
+    const updated = await updateVerificationRequest({ id: verificationRequestId }, dataToUpdate);
 
     res.status(HttpStatusCode.OK).json({
       status: "success",

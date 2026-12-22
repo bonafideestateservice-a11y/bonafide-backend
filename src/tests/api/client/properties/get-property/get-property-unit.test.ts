@@ -11,6 +11,7 @@ jest.mock("../../../../../utils/jwt", () => ({
     req.headers.authorization?.split(" ")[1] ?? null,
   verifyToken: async (token: string) => {
     if (token !== "valid-token") throw new Error("invalid");
+
     return { id: "u1" };
   },
 }));
@@ -58,24 +59,28 @@ describe("getPropertyHandler (client, unit)", () => {
 
   it("says whether the signed-in user saved it", async () => {
     const { res } = await callHandler(getPropertyHandler, withToken("valid-token"));
+
     expect(mockedIsFavorite).toHaveBeenCalledWith("u1", "p1");
     expect(res.json.mock.calls[0][0].isFavorite).toBe(true);
   });
 
   it("ignores an invalid token", async () => {
     const { res } = await callHandler(getPropertyHandler, withToken("not-a-token"));
+
     expect(res.json.mock.calls[0][0].isFavorite).toBe(false);
   });
 
   it("returns 404 when the property isn't published", async () => {
     mockedView.mockRejectedValue(Object.assign(new Error("not found"), { code: "P2025" }));
     const { next } = await callHandler(getPropertyHandler, { params: { id: "p1" }, headers: {} });
+
     expect(errorStatus(next)).toBe(404);
   });
 
   it("returns 500 when the query fails", async () => {
     mockedView.mockRejectedValue(new Error("db down"));
     const { next } = await callHandler(getPropertyHandler, { params: { id: "p1" }, headers: {} });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

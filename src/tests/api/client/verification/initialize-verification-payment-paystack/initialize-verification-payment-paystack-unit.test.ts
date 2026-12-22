@@ -6,6 +6,7 @@ const prisma = {
     Array.isArray(arg) ? Promise.all(arg) : undefined,
   ),
 };
+
 jest.mock("../../../../../utils/prisma", () => ({ prismaClient: prisma }));
 jest.mock("../../../../../libs/paystack/paystack", () => ({
   ...jest.requireActual("../../../../../libs/paystack/paystack"),
@@ -14,6 +15,7 @@ jest.mock("../../../../../libs/paystack/paystack", () => ({
 }));
 jest.mock("../../../../../api/services/database/pricing", () => {
   const actual = jest.requireActual("../../../../../api/services/database/pricing");
+
   return {
     ...actual,
     findVerificationCheckoutPricing: jest.fn(),
@@ -218,6 +220,7 @@ describe("initializeVerificationPaymentPaystack (unit)", () => {
       new PricingRecordError("INVALID_SELECTION", "Monitoring plan is not synchronized"),
     );
     const { next } = await call();
+
     expect(errorStatus(next)).toBe(400);
     expect(mockedSession).not.toHaveBeenCalled();
   });

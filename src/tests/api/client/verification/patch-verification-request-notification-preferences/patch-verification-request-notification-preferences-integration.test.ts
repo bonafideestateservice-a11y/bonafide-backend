@@ -17,7 +17,8 @@ let verificationTypeId: string;
 let verificationRequestId: string;
 let serviceId: string;
 
-const endpoint = () => `/api/v1/client/verification-requests/${verificationRequestId}/notification-preferences`;
+const endpoint = () =>
+  `/api/v1/client/verification-requests/${verificationRequestId}/notification-preferences`;
 
 describe("PATCH /api/v1/client/verification-requests/:id/notification-preferences (integration, real DB)", () => {
   beforeAll(async () => {
@@ -25,6 +26,7 @@ describe("PATCH /api/v1/client/verification-requests/:id/notification-preference
       email: testEmail,
       fullName: "Patch Prefs Test User",
     });
+
     testUserId = user.id;
     authToken = generateToken({ id: user.id });
 
@@ -34,6 +36,7 @@ describe("PATCH /api/v1/client/verification-requests/:id/notification-preference
         slug: `patch-prefs-service-${testSuffix}`,
       },
     });
+
     serviceId = service.id;
 
     const verificationType = await createVerificationType({
@@ -42,6 +45,7 @@ describe("PATCH /api/v1/client/verification-requests/:id/notification-preference
       slug: `patch-prefs-property-verification-${testSuffix}`,
       icon: "property",
     });
+
     verificationTypeId = verificationType.id;
 
     const verificationRequest = await createVerificationRequest({
@@ -52,8 +56,9 @@ describe("PATCH /api/v1/client/verification-requests/:id/notification-preference
         propertyAddress: "123 Patch Ave",
       },
       notifyOnInspectionStart: true,
-      notifyOnReportReady: true
-    } as any); 
+      notifyOnReportReady: true,
+    } as any);
+
     verificationRequestId = verificationRequest.id;
   });
 
@@ -63,23 +68,27 @@ describe("PATCH /api/v1/client/verification-requests/:id/notification-preference
         where: { id: verificationRequestId },
       });
     }
+
     if (verificationTypeId) {
       await prismaClient.verificationType.delete({
         where: { id: verificationTypeId },
       });
     }
+
     if (serviceId) {
       await prismaClient.service.delete({ where: { id: serviceId } });
     }
+
     if (testUserId) {
       await deleteClient({ id: testUserId });
     }
-    
+
     await prismaClient.$disconnect();
   });
 
   it("returns 401 without authentication", async () => {
     const res = await request(app).patch(endpoint()).send({ notifyOnInspectionStart: false });
+
     expect(res.status).toBe(401);
   });
 
@@ -88,14 +97,16 @@ describe("PATCH /api/v1/client/verification-requests/:id/notification-preference
       .patch(`/api/v1/client/verification-requests/req-99999/notification-preferences`)
       .set("Authorization", `Bearer ${authToken}`)
       .send({ notifyOnInspectionStart: false });
+
     expect(res.status).toBe(404);
   });
-  
+
   it("returns 400 when body does not contain valid boolean preferences", async () => {
     const res = await request(app)
       .patch(endpoint())
       .set("Authorization", `Bearer ${authToken}`)
       .send({ notifyOnInspectionStart: "yes" });
+
     expect(res.status).toBe(400);
   });
 
@@ -109,11 +120,12 @@ describe("PATCH /api/v1/client/verification-requests/:id/notification-preference
     expect(res.body.status).toBe("success");
     expect(res.body.data.notifyOnInspectionStart).toBe(false);
     expect(res.body.data.notifyOnReportReady).toBe(false);
-    
+
     // Verify in DB
     const dbRecord = await prismaClient.verificationRequest.findUnique({
-        where: { id: verificationRequestId }
+      where: { id: verificationRequestId },
     });
+
     expect(dbRecord?.notifyOnInspectionStart).toBe(false);
     expect(dbRecord?.notifyOnReportReady).toBe(false);
   });

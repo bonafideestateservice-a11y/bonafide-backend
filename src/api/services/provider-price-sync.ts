@@ -59,6 +59,7 @@ export const syncProviderPrices = async (
   options: { activate?: boolean } = {},
 ) => {
   const { target } = input;
+
   try {
     if (
       !isPositiveSafeInteger(input.usdAmountCents) ||
@@ -117,6 +118,7 @@ export const syncProviderPrices = async (
     ];
     const reserved = await reserveProviderPriceVersions(target, prices);
     const version = reserved[0]?.version;
+
     if (
       !version ||
       reserved.length !== prices.length ||
@@ -126,6 +128,7 @@ export const syncProviderPrices = async (
     }
 
     const recurring = terms ? recurringProviderIntervals(terms.code) : undefined;
+
     for (const priceVersion of reserved) {
       try {
         if (priceVersion.provider === PaymentProvider.STRIPE) {
@@ -149,6 +152,7 @@ export const syncProviderPrices = async (
                 }
               : {}),
           });
+
           await updateProviderPriceVersionSync(priceVersion.id, {
             syncStatus: ProviderPriceSyncStatus.READY,
             providerProductId: stripePrice.productId,
@@ -162,6 +166,7 @@ export const syncProviderPrices = async (
             interval: recurring.paystackInterval,
             description: marker,
           });
+
           await updateProviderPriceVersionSync(priceVersion.id, {
             syncStatus: ProviderPriceSyncStatus.READY,
             providerPriceId: paystackPlan.planCode,
@@ -175,9 +180,11 @@ export const syncProviderPrices = async (
       } catch (error) {
         const syncError =
           error instanceof Error ? error.message.slice(0, 1000) : "Provider sync failed";
+
         if (priceVersion.activeForNewCheckout) {
           throw error;
         }
+
         await updateProviderPriceVersionSync(priceVersion.id, {
           syncStatus: ProviderPriceSyncStatus.FAILED,
           syncError,
@@ -195,7 +202,9 @@ export const syncProviderPrices = async (
     };
     const activated =
       options.activate === false ? reserved : await activateProviderPriceVersions(activationData);
+
     logger.info(`Provider price sync complete target=${JSON.stringify(target)} version=${version}`);
+
     return { version, providerPriceVersions: activated, activationData };
   } catch (error) {
     logger.error(`Provider price sync failed target=${JSON.stringify(target)} ${error}`);

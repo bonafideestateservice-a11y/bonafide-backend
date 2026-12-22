@@ -18,11 +18,13 @@ export const getVerificationRequestReports = async (
   try {
     const customReq = req as CustomRequest;
     const userId = customReq.user?.id ?? customReq.token?.id;
+
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
 
     const reports = await getVerificationRequestReportsForUser(req.params.id, userId);
+
     if (!reports) return next(new NotFoundError("Verification request not found."));
 
     res.status(HttpStatusCode.OK).json({
@@ -30,6 +32,7 @@ export const getVerificationRequestReports = async (
       message: "Verification reports retrieved successfully",
       data: reports.map((report) => {
         const clientReport = toClientVerificationReportView(report);
+
         return {
           id: report.id,
           generatedAt: report.generatedAt?.toISOString() ?? null,

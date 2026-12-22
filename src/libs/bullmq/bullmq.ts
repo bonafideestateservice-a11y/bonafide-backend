@@ -18,6 +18,7 @@ export async function addJob<DataType>(
 
 export async function addJobs<DataType>(queueName: string, jobs: QueueJob<DataType>[]) {
   if (jobs.length === 0) return [];
+
   return getQueue<DataType>(queueName).addBulk(jobs as never);
 }
 

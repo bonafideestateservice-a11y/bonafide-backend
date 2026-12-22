@@ -21,6 +21,7 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
   token = generateToken({ id: agentUserId });
   const client = await prismaClient.user.create({
@@ -30,6 +31,7 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   clientUserId = client.id;
   const service = await prismaClient.service.create({
     data: {
@@ -37,6 +39,7 @@ beforeAll(async () => {
       slug: `reports-service-${suffix}`,
     },
   });
+
   serviceId = service.id;
   const type = await prismaClient.verificationType.create({
     data: {
@@ -45,6 +48,7 @@ beforeAll(async () => {
       slug: `reports-type-${suffix}`,
     },
   });
+
   typeId = type.id;
   const verificationRequest = await prismaClient.verificationRequest.create({
     data: {
@@ -53,10 +57,12 @@ beforeAll(async () => {
       details: { businessAddress: "Garki District, Abuja" },
     },
   });
+
   requestId = verificationRequest.id;
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Agent Reports User" },
   });
+
   agentId = agent.id;
   const report = await prismaClient.verificationReport.create({
     data: {
@@ -68,6 +74,7 @@ beforeAll(async () => {
       generatedAt: new Date("2026-01-24T16:00:00.000Z"),
     },
   });
+
   reportId = report.id;
 });
 

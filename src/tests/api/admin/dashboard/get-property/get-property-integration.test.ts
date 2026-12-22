@@ -23,6 +23,7 @@ describe("GET /api/v1/admin/properties/:id", () => {
   it("returns the property with views, inquiries and favorites", async () => {
     const client = await fx.createUser("CLIENT", "fan");
     const property = await fx.createProperty({ viewCount: 9, isPublished: false });
+
     await prismaClient.propertyInquiry.create({
       data: { propertyId: property.id, userId: client.id, message: "Hi" },
     });
@@ -45,12 +46,14 @@ describe("GET /api/v1/admin/properties/:id", () => {
 
   it("returns 404 for deleted and unknown properties", async () => {
     const deleted = await fx.createProperty({ deletedAt: new Date() });
+
     expect((await get(deleted.id)).status).toBe(404);
     expect((await get("missing")).status).toBe(404);
   });
 
   it("returns 401 without a token and 403 for non-admins", async () => {
     const property = await fx.createProperty();
+
     expect((await request(app).get(`/api/v1/admin/properties/${property.id}`)).status).toBe(401);
     expect((await get(property.id, clientToken)).status).toBe(403);
   });

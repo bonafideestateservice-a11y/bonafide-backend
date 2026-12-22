@@ -23,6 +23,7 @@ export const getVerificationRequestReportSummary = async (
     }
 
     const verificationRequestId = req.params.id;
+
     if (!verificationRequestId?.trim()) {
       return next(new NotFoundError("Verification request not found."));
     }
@@ -39,9 +40,11 @@ export const getVerificationRequestReportSummary = async (
 
     if (summary.details && typeof summary.details === "object" && !Array.isArray(summary.details)) {
       const details = summary.details as Record<string, unknown>;
+
       if (typeof details.propertyAddress === "string" && details.propertyAddress) {
         propertyAddress = details.propertyAddress;
       }
+
       if (typeof details.propertyName === "string" && details.propertyName) {
         propertyName = details.propertyName;
       }
@@ -57,6 +60,7 @@ export const getVerificationRequestReportSummary = async (
       ? report.checklistItems
       : summary.agentAssignment?.checklistItems;
     const checklist = toClientReportChecklist(checklistItems ?? []);
+
     if (checklistItems) {
       for (const item of checklistItems) {
         if (item.media) {

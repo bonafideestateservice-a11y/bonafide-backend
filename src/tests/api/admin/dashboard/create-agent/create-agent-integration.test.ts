@@ -48,6 +48,7 @@ describe("POST /api/v1/admin/agents", () => {
       where: { email },
       include: { verificationAgent: true },
     });
+
     expect(user.role).toBe("AGENT");
     expect(user.password).not.toBe(password);
     expect(user.verificationAgent?.id).toBe(response.body.id);
@@ -57,11 +58,13 @@ describe("POST /api/v1/admin/agents", () => {
       .get("/api/v1/admin/agents")
       .query({ search: email })
       .set("Authorization", `Bearer ${adminToken}`);
+
     expect(list.body.data.map((agent: { id: string }) => agent.id)).toContain(response.body.id);
   });
 
   it("lets the agent log in, then clears the flag once the password is changed", async () => {
     const login = await request(app).post("/api/v1/admin/login").send({ email, password });
+
     expect(login.status).toBe(200);
     expect(login.body.user).toMatchObject({ role: "AGENT", mustChangePassword: true });
 
@@ -73,21 +76,25 @@ describe("POST /api/v1/admin/agents", () => {
         newPassword: "Agent@5678",
         confirmPassword: "Agent@5678",
       });
+
     expect(change.status).toBe(200);
 
     const again = await request(app)
       .post("/api/v1/admin/login")
       .send({ email, password: "Agent@5678" });
+
     expect(again.body.user.mustChangePassword).toBe(false);
   });
 
   it("rejects a duplicate email", async () => {
     const response = await addAgent({ fullName: "Copy", email, password });
+
     expect(response.status).toBe(409);
   });
 
   it("validates the body", async () => {
     const response = await addAgent({ fullName: "No Password", email: `x-${email}` });
+
     expect(response.status).toBe(400);
   });
 

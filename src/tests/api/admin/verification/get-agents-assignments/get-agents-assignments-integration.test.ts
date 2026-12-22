@@ -22,6 +22,7 @@ beforeAll(async () => {
       role: "ADMIN",
     },
   });
+
   adminId = admin.id;
   const client = await prismaClient.user.create({
     data: {
@@ -30,6 +31,7 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   clientId = client.id;
   const agentUser = await prismaClient.user.create({
     data: {
@@ -38,6 +40,7 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
   agentToken = generateToken({ id: agentUser.id });
   const service = await prismaClient.service.create({
@@ -46,10 +49,12 @@ beforeAll(async () => {
       slug: `assignments-service-${suffix}`,
     },
   });
+
   serviceId = service.id;
   const type = await prismaClient.verificationType.create({
     data: { serviceId, name: "Property", slug: `assignments-type-${suffix}` },
   });
+
   typeId = type.id;
   const verificationRequest = await prismaClient.verificationRequest.create({
     data: {
@@ -59,10 +64,12 @@ beforeAll(async () => {
       details: { propertyAddress: "Lagos" },
     },
   });
+
   requestId = verificationRequest.id;
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Assignment Agent", region: "Lagos" },
   });
+
   agentId = agent.id;
   const assignment = await prismaClient.agentAssignment.create({
     data: {
@@ -73,6 +80,7 @@ beforeAll(async () => {
       additionalNotes: "Bring camera.",
     },
   });
+
   assignmentId = assignment.id;
   await prismaClient.verificationChecklistItem.create({
     data: {
@@ -85,7 +93,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   // Checklist items no longer cascade with their assignment.
-  await prismaClient.verificationChecklistItem.deleteMany({ where: { agentAssignmentId: assignmentId } });
+  await prismaClient.verificationChecklistItem.deleteMany({
+    where: { agentAssignmentId: assignmentId },
+  });
   await prismaClient.agentAssignment.delete({ where: { id: assignmentId } });
   await prismaClient.verificationRequest.delete({ where: { id: requestId } });
   await prismaClient.verificationAgent.delete({ where: { id: agentId } });
@@ -102,6 +112,7 @@ describe("GET /api/v1/admin/verification/agents/assignments", () => {
     const res = await request(app)
       .get("/api/v1/admin/verification/agents/assignments?limit=5")
       .set("Authorization", `Bearer ${agentToken}`);
+
     expect(res.status).toBe(200);
     expect(res.body).toEqual(
       expect.arrayContaining([

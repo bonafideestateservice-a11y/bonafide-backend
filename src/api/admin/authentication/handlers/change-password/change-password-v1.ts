@@ -26,6 +26,7 @@ export const changePassword = async (
     // --- Guard: token must be present (set by checkJwt middleware) ---
     if (!tokenPayload?.id) {
       logger.warn("changePassword called without a valid token payload.");
+
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
 
@@ -34,11 +35,13 @@ export const changePassword = async (
     // --- Validate required fields ---
     if (!currentPassword || !newPassword || !confirmPassword) {
       logger.warn("Missing password fields in change password request.");
+
       return next(new ApiError(HttpStatusCode.BAD_REQUEST, "All password fields are required."));
     }
 
     if (typeof newPassword !== "string" || newPassword.length < 8) {
       logger.warn("New password does not meet length requirements.");
+
       return next(
         new ApiError(HttpStatusCode.BAD_REQUEST, "New password must be at least 8 characters."),
       );
@@ -46,6 +49,7 @@ export const changePassword = async (
 
     if (newPassword !== confirmPassword) {
       logger.warn("New password and confirmation do not match.");
+
       return next(
         new ApiError(HttpStatusCode.BAD_REQUEST, "New password and confirmation do not match."),
       );
@@ -56,12 +60,14 @@ export const changePassword = async (
 
     if (!admin) {
       logger.warn(`changePassword: admin not found for id=${tokenPayload.id}`);
+
       return next(new NotFoundError("Admin not found."));
     }
 
     // --- Verify current password ---
     if (!admin.password) {
       logger.warn(`changePassword called for admin without local password id=${admin.id}`);
+
       return next(
         new ApiError(
           HttpStatusCode.BAD_REQUEST,
@@ -74,6 +80,7 @@ export const changePassword = async (
 
     if (!isMatch) {
       logger.warn(`Incorrect current password for adminId=${admin.id}`);
+
       return next(new UnauthorizedError("Current password is incorrect."));
     }
 

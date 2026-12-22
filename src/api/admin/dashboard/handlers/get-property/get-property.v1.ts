@@ -12,7 +12,9 @@ export const getPropertyHandler = async (
 ): Promise<void> => {
   try {
     const property = await getPropertyDetail(req.params.id);
+
     if (!property) return next(new NotFoundError("Property not found."));
+
     res.status(HttpStatusCode.OK).json({
       ...toPropertyResponse(property),
       status: property.status,

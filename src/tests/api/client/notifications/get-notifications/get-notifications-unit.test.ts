@@ -34,6 +34,7 @@ describe("getClientNotificationsHandler (unit)", () => {
 
   it("returns the client's updates", async () => {
     const page = { data: [], unreadCount: 0, meta: { page: 2, limit: 5 } };
+
     mockedGetUpdates.mockResolvedValue(page);
 
     const { res } = await callHandler(getClientNotificationsHandler, {
@@ -51,6 +52,7 @@ describe("getClientNotificationsHandler (unit)", () => {
 
   it.each([[{ page: "0" }], [{ limit: "101" }]])("returns 400 for paging %j", async (query) => {
     const { next } = await callHandler(getClientNotificationsHandler, { user: { id: "u" }, query });
+
     expect(errorStatus(next)).toBe(400);
     expect(mockedGetUpdates).not.toHaveBeenCalled();
   });
@@ -58,6 +60,7 @@ describe("getClientNotificationsHandler (unit)", () => {
   it("returns 500 when the query fails", async () => {
     mockedGetUpdates.mockRejectedValue(new Error("db down"));
     const { next } = await callHandler(getClientNotificationsHandler, { user: { id: "u" } });
+
     expect(errorStatus(next)).toBe(500);
   });
 });
@@ -88,6 +91,7 @@ describe("toClientUpdate (unit)", () => {
         verificationRequest: { details: { businessName: "Tech Startup Ltd" } },
       }) as never,
     );
+
     expect(update).toMatchObject({
       title: "Business Verification Complete",
       body: "Your business verification report for Tech Startup Ltd is ready",
@@ -113,6 +117,7 @@ describe("toClientUpdate (unit)", () => {
         verificationRequest: { details: { propertyAddress: "12 Admiralty Way" } },
       }) as never,
     );
+
     expect(update).toMatchObject({ title, body, subjectName: "12 Admiralty Way" });
   });
 
@@ -124,6 +129,7 @@ describe("toClientUpdate (unit)", () => {
         body: "Your payment of NGN 75000 was received.",
       }) as never,
     );
+
     expect(update).toMatchObject({
       title: "Payment received",
       body: "Your payment of NGN 75000 was received.",
@@ -134,6 +140,7 @@ describe("toClientUpdate (unit)", () => {
     const update = toClientUpdate(
       row({ meta: { channel: "in_app" }, verificationRequest: { details: {} } }) as never,
     );
+
     expect(update).toMatchObject({
       subjectName: null,
       body: "An agent has been assigned to your property verification verification",

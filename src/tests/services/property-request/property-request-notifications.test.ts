@@ -3,6 +3,7 @@ const prisma = {
   propertyRequest: { findFirst: jest.fn(), create: jest.fn() },
   notification: { createMany: jest.fn() },
 };
+
 jest.mock("../../../utils/prisma", () => ({ prismaClient: prisma }));
 jest.mock("../../../api/services/database/notifications", () => ({
   getAdminNotificationRecipients: jest.fn(async () => [{ id: "admin-1" }, { id: "admin-2" }]),
@@ -36,6 +37,7 @@ describe("property request notifications (unit)", () => {
     await createPropertyRequest("u1", "p1", "PURCHASE");
 
     const { data } = prisma.notification.createMany.mock.calls[0][0];
+
     expect(data.map((n: { userId: string }) => n.userId)).toEqual(["admin-1", "admin-2"]);
     expect(data[0]).toMatchObject({
       type: "PROPERTY_REQUEST_CREATED",

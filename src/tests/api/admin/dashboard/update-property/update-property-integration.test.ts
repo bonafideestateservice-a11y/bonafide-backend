@@ -56,17 +56,20 @@ describe("PATCH /api/v1/admin/properties/:id", () => {
 
   it("returns 400 for invalid fields", async () => {
     const property = await fx.createProperty();
+
     expect((await patch(property.id).field("propertyType", "CASTLE")).status).toBe(400);
   });
 
   it("returns 404 for deleted and unknown properties", async () => {
     const deleted = await fx.createProperty({ deletedAt: new Date() });
+
     expect((await patch(deleted.id).field("title", "x")).status).toBe(404);
     expect((await patch("missing").field("title", "x")).status).toBe(404);
   });
 
   it("returns 401 without a token and 403 for non-admins", async () => {
     const property = await fx.createProperty();
+
     expect((await request(app).patch(`/api/v1/admin/properties/${property.id}`)).status).toBe(401);
     expect((await patch(property.id, clientToken).field("title", "x")).status).toBe(403);
   });

@@ -15,6 +15,7 @@ describe("PATCH /api/v1/client/notifications/read-all", () => {
     const client = await fx.createUser("CLIENT", "client");
     const other = await fx.createUser("CLIENT", "other");
     const inApp = { type: "AGENT_ASSIGNED" as const, meta: { channel: "in_app" } };
+
     await prismaClient.notification.createMany({
       data: [
         { ...inApp, userId: client.id },

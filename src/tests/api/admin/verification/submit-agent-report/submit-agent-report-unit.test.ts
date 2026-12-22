@@ -39,6 +39,7 @@ function buildMockReqRes(userId?: string, includeFile = true) {
   } as unknown as Request;
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 

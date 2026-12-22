@@ -30,6 +30,7 @@ export const toDocumentResponse = (document: DocumentRow) => ({
 /** "Available documents" (shared by Bonafide) and "Submitted documents" (the client's). */
 export const getGroupedDocuments = async (requestId: string) => {
   const documents = (await listPropertyRequestDocuments(requestId)).map(toDocumentResponse);
+
   return {
     available: documents.filter((document) => document.source === PropertyDocumentSource.BONAFIDE),
     submitted: documents.filter((document) => document.source === PropertyDocumentSource.CLIENT),
@@ -47,11 +48,15 @@ export const saveDocument = async (
   name: unknown,
 ) => {
   if (!file) throw new BadRequestError("Attach the document in the file field.");
+
   if (name !== undefined && typeof name !== "string") {
     throw new BadRequestError("name must be a string.");
   }
+
   const displayName = (name?.trim() || file.originalname.replace(/\.[^.]+$/, "")).trim();
+
   if (!displayName) throw new BadRequestError("name is required.");
+
   if (displayName.length > MAX_NAME_LENGTH) {
     throw new BadRequestError(`name must be at most ${MAX_NAME_LENGTH} characters.`);
   }
@@ -66,5 +71,6 @@ export const saveDocument = async (
     fileSizeBytes: file.size,
     ...stored,
   });
+
   return toDocumentResponse(document);
 };

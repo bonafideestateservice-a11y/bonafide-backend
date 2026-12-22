@@ -17,15 +17,18 @@ export const getAdminPropertyRequestsHandler = async (
   const paging = parsePaging(req.query);
   const { type, status } = req.query;
   const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+
   if (!paging) {
     return next(new BadRequestError("page and limit must be positive integers (limit ≤ 100)."));
   }
+
   if (
     type !== undefined &&
     !Object.values(PropertyRequestType).includes(type as PropertyRequestType)
   ) {
     return next(new BadRequestError("type must be PURCHASE or CONSULTATION."));
   }
+
   if (
     status !== undefined &&
     !Object.values(PropertyRequestStatus).includes(status as PropertyRequestStatus)
@@ -36,6 +39,7 @@ export const getAdminPropertyRequestsHandler = async (
       ),
     );
   }
+
   try {
     const contains = (value: string) => ({ contains: value, mode: "insensitive" as const });
     const where: Prisma.PropertyRequestWhereInput = {
@@ -52,6 +56,7 @@ export const getAdminPropertyRequestsHandler = async (
           }
         : {}),
     };
+
     res
       .status(HttpStatusCode.OK)
       .json(await listPropertyRequests(where, paging.page, paging.limit, toAdminRequestResponse));

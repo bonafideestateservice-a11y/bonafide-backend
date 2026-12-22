@@ -14,8 +14,10 @@ describe("getPropertyLocationsHandler (unit)", () => {
 
   it("returns the locations", async () => {
     const locations = [{ area: "Lekki", city: "Lagos", label: "Lekki, Lagos" }];
+
     mockedLocations.mockResolvedValue(locations);
     const { res } = await callHandler(getPropertyLocationsHandler);
+
     expect(res.json).toHaveBeenCalledWith({ data: locations });
   });
 

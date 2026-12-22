@@ -11,6 +11,7 @@ jest.mock("../../../../../utils/logger", () => ({
 }));
 
 const mockedAdd = addPropertyRequestNotice as jest.Mock;
+
 (toAdminRequestResponse as jest.Mock).mockImplementation((request) => ({ id: request.id }));
 const call = (body: unknown) =>
   callHandler(createPropertyRequestNoticeHandler, { params: { id: "r1" }, body });
@@ -21,6 +22,7 @@ describe("createPropertyRequestNoticeHandler (unit)", () => {
   it("adds the trimmed notice", async () => {
     mockedAdd.mockResolvedValue({ id: "r1" });
     const { res } = await call({ title: " Purchase notice ", message: " Send your ID. " });
+
     expect(mockedAdd).toHaveBeenCalledWith("r1", "Purchase notice", "Send your ID.");
     expect(res.status).toHaveBeenCalledWith(201);
     expect(res.json).toHaveBeenCalledWith({ id: "r1" });

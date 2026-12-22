@@ -8,7 +8,9 @@ import { isPropertyFavorite, viewProperty } from "../../services/database/proper
 /** The signed-in user's ID when a valid token is sent; this endpoint is public. */
 const optionalUserId = async (req: Request) => {
   const token = extractTokenFromHeaders(req);
+
   if (!token) return undefined;
+
   return verifyToken(token).then(
     (payload) => payload.id as string | undefined,
     () => undefined,
@@ -24,6 +26,7 @@ export const getPropertyHandler = async (
   try {
     const property = await viewProperty(req.params.id);
     const userId = await optionalUserId(req);
+
     res.status(HttpStatusCode.OK).json({
       ...toPropertyResponse(property),
       status: property.status,
@@ -34,6 +37,7 @@ export const getPropertyHandler = async (
     if (error instanceof Error && "code" in error && error.code === "P2025") {
       return next(new NotFoundError("Property not found."));
     }
+
     logger.error(`Error getting property: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }

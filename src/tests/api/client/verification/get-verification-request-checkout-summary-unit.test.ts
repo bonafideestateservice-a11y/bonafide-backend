@@ -7,6 +7,7 @@ const prisma = {
 jest.mock("../../../../utils/prisma", () => ({ prismaClient: prisma }));
 jest.mock("../../../../api/services/database/pricing", () => {
   const actual = jest.requireActual("../../../../api/services/database/pricing");
+
   return { ...actual, findVerificationCheckoutPricing: jest.fn() };
 });
 

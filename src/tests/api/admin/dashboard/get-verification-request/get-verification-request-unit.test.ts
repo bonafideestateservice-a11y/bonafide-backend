@@ -73,12 +73,14 @@ describe("getVerificationRequestHandler (unit)", () => {
   it("returns 404 for an unknown request", async () => {
     find.mockResolvedValue(null);
     const { next } = await callHandler(getVerificationRequestHandler, { params: { id: "x" } });
+
     expect(errorStatus(next)).toBe(404);
   });
 
   it("returns 500 when the query fails", async () => {
     find.mockRejectedValue(new Error("db down"));
     const { next } = await callHandler(getVerificationRequestHandler, { params: { id: "x" } });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

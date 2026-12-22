@@ -26,6 +26,7 @@ export async function uploadPrivateDocument(file: Express.Multer.File): Promise<
     // PDFs are "image" assets in Cloudinary, like JPG and PNG.
     { folder: "bonafide-services/purchase-documents", type: "private", resource_type: "image" },
   );
+
   return { publicId: result.public_id, resourceType: result.resource_type, format: result.format };
 }
 
@@ -39,6 +40,7 @@ export function signedDocumentLinks(file: PrivateFile) {
       expires_at: expiresAt,
       attachment,
     });
+
   return {
     viewUrl: link(false),
     downloadUrl: link(true),

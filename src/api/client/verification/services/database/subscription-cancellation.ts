@@ -101,9 +101,11 @@ export const markPaystackSubscriptionDisabled = async (data: {
     }
 
     const results = await prismaClient.$transaction(updates);
+
     logger.info(
       `Paystack subscription disabled requestId=${data.verificationRequestId} subscriptionId=${data.providerSubscriptionId}`,
     );
+
     return results.some((result) => result.count > 0);
   } catch (error) {
     logger.error(
@@ -154,9 +156,11 @@ export const markStripeSubscriptionInactive = async (data: {
     }
 
     const results = await prismaClient.$transaction(updates);
+
     logger.info(
       `Stripe subscription disabled requestId=${data.verificationRequestId} subscriptionId=${data.providerSubscriptionId}`,
     );
+
     return results.some((result) => result.count > 0);
   } catch (error) {
     logger.error(

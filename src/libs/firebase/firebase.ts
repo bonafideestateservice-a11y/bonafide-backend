@@ -21,20 +21,25 @@ export async function sendNotificationToUser(notification: Notification) {
       userId: notification.userId,
       type: notification.type,
     });
+
     return { ok: false, message: "userId and type required" };
   }
 
   const messaging = getMessaging();
+
   if (!messaging) {
     logger.warn("Firebase Admin is not configured; skipping push delivery");
+
     return { ok: false, message: "Firebase Admin is not configured" };
   }
 
   let tokens: any[] = [];
+
   try {
     tokens = await getActiveFcmTokensForUser(notification.userId);
   } catch (err) {
     logger.error("Failed to fetch FCM tokens", err);
+
     return { ok: false, message: "failed to fetch tokens" };
   }
 
@@ -45,6 +50,7 @@ export async function sendNotificationToUser(notification: Notification) {
   }
 
   const receipts: any[] = [];
+
   for (const fcmToken of fcmTokens) {
     try {
       const messagePayload = {

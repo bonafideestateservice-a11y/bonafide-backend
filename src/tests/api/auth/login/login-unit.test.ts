@@ -39,6 +39,7 @@ describe("login (unit)", () => {
     expect(generateToken).toHaveBeenCalledWith({ id: "u1" });
     expect(res.status).toHaveBeenCalledWith(200);
     const payload = res.json.mock.calls[0][0];
+
     expect(payload).toMatchObject({ token: "jwt", user: { id: "u1", role } });
     expect(payload.user).not.toHaveProperty("password");
   });
@@ -50,6 +51,7 @@ describe("login (unit)", () => {
     { email: "a@b.co", password: 1 },
   ])("rejects body %j", async (invalid) => {
     const { next } = await callHandler(login, { body: invalid });
+
     expect(errorStatus(next)).toBe(400);
     expect(findUser).not.toHaveBeenCalled();
   });
@@ -70,6 +72,7 @@ describe("login (unit)", () => {
   it("returns 401 for a social-only account", async () => {
     findUser.mockResolvedValue(user("CLIENT", { password: null }));
     const { next } = await callHandler(login, { body });
+
     expect(errorStatus(next)).toBe(401);
     expect(verify).not.toHaveBeenCalled();
   });
@@ -77,12 +80,14 @@ describe("login (unit)", () => {
   it("returns 403 for a suspended account", async () => {
     findUser.mockResolvedValue(user("AGENT", { status: "SUSPENDED" }));
     const { next } = await callHandler(login, { body });
+
     expect(errorStatus(next)).toBe(403);
   });
 
   it("returns 500 when the lookup fails", async () => {
     findUser.mockRejectedValue(new Error("db down"));
     const { next } = await callHandler(login, { body });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

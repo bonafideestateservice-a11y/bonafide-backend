@@ -21,6 +21,7 @@ describe("GET /api/v1/client/property-requests/:id/payment", () => {
         .set("Authorization", `Bearer ${client.token}`);
 
     const response = await get(ready.id);
+
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({ status: "READY", amount: 85000000, currency: "NGN" });
     expect((await get(early.id)).status).toBe(404);

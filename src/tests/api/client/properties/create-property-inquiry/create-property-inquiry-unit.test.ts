@@ -23,6 +23,7 @@ describe("createPropertyInquiryHandler (unit)", () => {
 
   it("saves the trimmed message", async () => {
     const createdAt = new Date("2026-10-01T00:00:00.000Z");
+
     mockedCreate.mockResolvedValue({ id: "i1", propertyId: "p1", message: "Hello", createdAt });
 
     const { res } = await call({ message: "  Hello  " });
@@ -41,6 +42,7 @@ describe("createPropertyInquiryHandler (unit)", () => {
     "returns 400 for body %j",
     async (body) => {
       const { next } = await call(body);
+
       expect(errorStatus(next)).toBe(400);
       expect(mockedCreate).not.toHaveBeenCalled();
     },
@@ -49,12 +51,14 @@ describe("createPropertyInquiryHandler (unit)", () => {
   it("returns 404 when the property isn't published", async () => {
     mockedVisible.mockResolvedValue(false);
     const { next } = await call({ message: "Hi" });
+
     expect(errorStatus(next)).toBe(404);
   });
 
   it("returns 500 when saving fails", async () => {
     mockedCreate.mockRejectedValue(new Error("db down"));
     const { next } = await call({ message: "Hi" });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

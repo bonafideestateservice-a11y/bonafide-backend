@@ -31,6 +31,7 @@ describe("PATCH /api/v1/admin/agents/:id/status", () => {
   it("suspends an agent and moves or unassigns every open job", async () => {
     const leaving = await fx.createAgent("leaving");
     const roomForOne = await fx.createAgent("room");
+
     await fx.giveOpenJobs(roomForOne.id, clientId, 4);
     await fx.giveOpenJobs(leaving.id, clientId, 2);
 
@@ -45,16 +46,19 @@ describe("PATCH /api/v1/admin/agents/:id/status", () => {
     const agent = await prismaClient.verificationAgent.findUniqueOrThrow({
       where: { id: leaving.id },
     });
+
     expect(agent.deactivatedAt).not.toBeNull();
   });
 
   it("reactivates an agent", async () => {
     const agent = await fx.createAgent("returning", "INACTIVE");
     const response = await setStatus(agent.id, "ACTIVE");
+
     expect(response.body).toMatchObject({ status: "ACTIVE", reassigned: 0 });
     const saved = await prismaClient.verificationAgent.findUniqueOrThrow({
       where: { id: agent.id },
     });
+
     expect(saved.deactivatedAt).toBeNull();
   });
 

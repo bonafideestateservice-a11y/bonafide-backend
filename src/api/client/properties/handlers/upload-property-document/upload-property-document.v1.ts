@@ -16,15 +16,18 @@ export const uploadPropertyDocumentHandler = async (
     if (!(await propertyRequestExists(req.params.id, userIdOf(req)))) {
       return next(new NotFoundError("Purchase request not found."));
     }
+
     const document = await saveDocument(
       req.params.id,
       PropertyDocumentSource.CLIENT,
       req.file,
       req.body?.name,
     );
+
     res.status(HttpStatusCode.CREATED).json(document);
   } catch (error) {
     if (error instanceof ApiError) return next(error);
+
     logger.error(`Error uploading purchase document: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Unable to upload the document."));
   }

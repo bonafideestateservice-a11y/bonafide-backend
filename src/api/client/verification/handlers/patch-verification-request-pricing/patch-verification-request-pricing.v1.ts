@@ -30,15 +30,20 @@ export const patchVerificationRequestPricing = async (
     }
 
     const verificationRequestId = req.params.id;
+
     if (!verificationRequestId?.trim()) {
       return next(new BadRequestError("Verification request id is required."));
     }
 
     const body = req.body as PatchVerificationRequestPricingBody;
-    const verificationTierId = typeof body?.verificationTierId === "string" ? body.verificationTierId.trim() : "";
+    const verificationTierId =
+      typeof body?.verificationTierId === "string" ? body.verificationTierId.trim() : "";
     const monitoringPlanId =
-      typeof body?.monitoringPlanId === "string" && body.monitoringPlanId.trim() ? body.monitoringPlanId.trim() : null;
-    const recurringConsent = typeof body?.recurringConsent === "boolean" ? body.recurringConsent : false;
+      typeof body?.monitoringPlanId === "string" && body.monitoringPlanId.trim()
+        ? body.monitoringPlanId.trim()
+        : null;
+    const recurringConsent =
+      typeof body?.recurringConsent === "boolean" ? body.recurringConsent : false;
 
     if (!verificationTierId) {
       return next(new BadRequestError("Verification tier is required."));
@@ -68,12 +73,19 @@ export const patchVerificationRequestPricing = async (
 
     if (error instanceof Error && error.name === "PricingRecordError") {
       const message = error.message || "Invalid pricing selection.";
+
       if (message.includes("not found")) {
         return next(new NotFoundError(message));
       }
-      if (message.includes("cannot") || message.includes("does not support") || message.includes("required")) {
+
+      if (
+        message.includes("cannot") ||
+        message.includes("does not support") ||
+        message.includes("required")
+      ) {
         return next(new BadRequestError(message));
       }
+
       return next(new ForbiddenError(message));
     }
 

@@ -23,6 +23,7 @@ describe("GET /api/v1/client/verification-requests (integration, real DB)", () =
       email: testEmail,
       fullName: "Verification Requests Test User",
     });
+
     testUserId = user.id;
     authToken = generateToken({ id: user.id });
 
@@ -32,6 +33,7 @@ describe("GET /api/v1/client/verification-requests (integration, real DB)", () =
         slug: `property-verification-${testSuffix}`,
       },
     });
+
     serviceId = service.id;
 
     const verificationType = await createVerificationType({
@@ -40,6 +42,7 @@ describe("GET /api/v1/client/verification-requests (integration, real DB)", () =
       slug: `verification-${testSuffix}`,
       icon: "building",
     });
+
     verificationTypeId = verificationType.id;
 
     const verificationRequest = await createVerificationRequest({
@@ -48,6 +51,7 @@ describe("GET /api/v1/client/verification-requests (integration, real DB)", () =
       status: "IN_PROGRESS",
       details: { propertyName: "Lekki Phase 1 Apartment" },
     });
+
     verificationRequestId = verificationRequest.id;
   });
 

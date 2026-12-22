@@ -58,6 +58,7 @@ describe("getPropertiesHandler (unit)", () => {
       limit: 6,
     });
     const body = res.json.mock.calls[0][0];
+
     expect(body.meta.totalItems).toBe(1);
     expect(body.counts).toBeUndefined(); // the admin tab counts aren't exposed
     expect(body.data[0]).toMatchObject({
@@ -86,6 +87,7 @@ describe("getPropertiesHandler (unit)", () => {
     [{ limit: "101" }],
   ])("returns 400 for query %j", async (query) => {
     const { next } = await callHandler(getPropertiesHandler, { query });
+
     expect(errorStatus(next)).toBe(400);
     expect(mockedList).not.toHaveBeenCalled();
   });

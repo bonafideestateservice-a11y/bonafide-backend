@@ -22,8 +22,10 @@ describe("POST /api/v1/admin/logout", () => {
       .post("/api/v1/admin/logout")
       .set("Authorization", `Bearer ${admin.token}`)
       .send({ fcmToken });
+
     expect(response.status).toBe(200);
     const saved = await prismaClient.fCMToken.findUniqueOrThrow({ where: { token: fcmToken } });
+
     expect(saved.isActive).toBe(false);
   });
 

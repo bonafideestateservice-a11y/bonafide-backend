@@ -17,6 +17,7 @@ describe("markClientNotificationReadHandler (unit)", () => {
   it("marks the client's notification read", async () => {
     mockedMark.mockResolvedValue({ count: 1 });
     const { res } = await call();
+
     expect(mockedMark).toHaveBeenCalledWith("user-1", "n1");
     expect(res.json).toHaveBeenCalledWith({ id: "n1", read: true });
   });

@@ -20,6 +20,7 @@ describe("registerFcmTokenHandler (unit)", () => {
       user,
       body: { fcmToken: "  abc:123  " },
     });
+
     expect(save).toHaveBeenCalledWith("u1", "abc:123");
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({ message: "FCM token saved." });
@@ -29,6 +30,7 @@ describe("registerFcmTokenHandler (unit)", () => {
     "rejects body %#",
     async (body) => {
       const { next } = await callHandler(registerFcmTokenHandler, { user, body });
+
       expect(errorStatus(next)).toBe(400);
       expect(save).not.toHaveBeenCalled();
     },
@@ -40,6 +42,7 @@ describe("registerFcmTokenHandler (unit)", () => {
       user,
       body: { fcmToken: "abc" },
     });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

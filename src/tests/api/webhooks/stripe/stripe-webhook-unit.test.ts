@@ -50,13 +50,16 @@ const buildReqRes = (headers: Record<string, string> = { "stripe-signature": "si
     sendStatus: jest.fn().mockReturnThis(),
     json: jest.fn().mockReturnThis(),
   } as unknown as Response;
+
   return { req, res };
 };
 
 const run = async (type: string, object: object) => {
   constructEvent.mockReturnValue({ id: "evt_1", type, data: { object } });
   const { req, res } = buildReqRes();
+
   await stripeWebhook(req, res);
+
   return res;
 };
 
@@ -122,6 +125,7 @@ describe("stripeWebhook (unit)", () => {
       transactionId: "txn-1",
       description: "One-time",
     };
+
     prismaMock.transaction.findUnique
       .mockResolvedValueOnce({ id: "txn-1", verificationRequestId: "vr-1" })
       .mockResolvedValueOnce(null);
@@ -177,6 +181,7 @@ describe("stripeWebhook (unit)", () => {
       expect(prismaMock.stripeSubscription.findUnique).toHaveBeenCalledWith(
         expect.objectContaining({ where: { subscriptionId: "sub_1" } }),
       );
+
       if (type === "invoice.paid") {
         expect(lifecycle.markRequestPaid).toHaveBeenCalledWith(prismaMock, "vr-1");
       } else {

@@ -203,6 +203,7 @@ describe("GET /verification-requests/:id/report/full - Unit", () => {
     await getVerificationRequestFullReport(req as Request, res as Response, next);
 
     const data = (res.json as jest.Mock).mock.calls[0][0].data;
+
     expect(data).toMatchObject({
       verificationTier: { code: "PREMIUM", name: "Premium" },
       subscriptionPeriod: {
@@ -273,6 +274,7 @@ describe("GET /verification-requests/:id/report/full - Unit", () => {
     await getVerificationRequestFullReport(req as Request, res as Response, next);
 
     const data = (res.json as jest.Mock).mock.calls[0][0].data;
+
     expect(data.verificationTier).toEqual({ code: "PREMIUM", name: "Premium" });
     expect(data.summary).toBe(
       "Premium report includes 1 of 1 checklist sections marked complete. Review the section results and attached report for details.",
@@ -300,6 +302,7 @@ describe("GET /verification-requests/:id/report/full - Unit", () => {
 
   it("returns the client's feedback once they've left some", async () => {
     const ratedAt = new Date("2026-10-08T14:02:11.000Z");
+
     (databaseService.getVerificationRequestFullReportData as jest.Mock).mockResolvedValue({
       id: "req-123",
       userId: "user-1",

@@ -9,7 +9,9 @@ import { paymentPages, withQuery } from "../../utils/payment-pages";
  */
 const checkoutRedirects = () => {
   const { success, failure } = paymentPages();
+
   if (!success) throw new Error("PAYMENT_SUCCESS_URL is required");
+
   return {
     // Not encoded: Stripe only replaces the placeholder written exactly like this.
     success_url: withQuery(success, "session_id", "{CHECKOUT_SESSION_ID}"),
@@ -50,6 +52,7 @@ const ensureStripeProduct = async (params: {
   marker: string;
 }) => {
   const stripe = getStripeClient();
+
   try {
     const product = await stripe.products.create({
       id: params.id,
@@ -57,9 +60,11 @@ const ensureStripeProduct = async (params: {
       metadata: { bonafide_product_marker: params.marker },
       ...(params.description ? { description: params.description } : {}),
     });
+
     if (product.metadata.bonafide_product_marker !== params.marker) {
       throw new Error(`Stripe product ${params.id} does not match local product marker`);
     }
+
     return product;
   } catch (error) {
     if (
@@ -67,14 +72,18 @@ const ensureStripeProduct = async (params: {
       error.code === "resource_already_exists"
     ) {
       const product = await stripe.products.retrieve(params.id);
+
       if ("deleted" in product) {
         throw new Error(`Stripe product ${params.id} has been deleted`);
       }
+
       if (product.metadata.bonafide_product_marker !== params.marker) {
         throw new Error(`Stripe product ${params.id} does not match local product marker`);
       }
+
       return product;
     }
+
     throw error;
   }
 };
@@ -89,6 +98,7 @@ const validateStripePrice = (
     ? price.recurring?.interval === params.recurring.interval &&
       price.recurring.interval_count === params.recurring.intervalCount
     : price.recurring === null;
+
   if (
     actualProductId !== productId ||
     price.unit_amount !== params.amountMinor ||
@@ -106,6 +116,7 @@ export async function syncStripePrice(params: SyncStripePriceParams): Promise<Sy
   if (!Number.isSafeInteger(params.amountMinor) || params.amountMinor <= 0) {
     throw new Error("Stripe Price amount must be a positive safe integer");
   }
+
   if (!params.lookupKey || !params.idempotencyKey || !params.marker || !params.productMarker) {
     throw new Error("Stripe Price lookup and idempotency markers are required");
   }
@@ -118,8 +129,10 @@ export async function syncStripePrice(params: SyncStripePriceParams): Promise<Sy
     marker: params.productMarker,
   });
   const existing = await stripe.prices.list({ lookup_keys: [params.lookupKey], limit: 1 });
+
   if (existing.data[0]) {
     validateStripePrice(existing.data[0], params, product.id);
+
     return { productId: product.id, priceId: existing.data[0].id };
   }
 
@@ -141,7 +154,9 @@ export async function syncStripePrice(params: SyncStripePriceParams): Promise<Sy
     },
     { idempotencyKey: params.idempotencyKey },
   );
+
   validateStripePrice(price, params, product.id);
+
   return { productId: product.id, priceId: price.id };
 }
 
@@ -153,10 +168,13 @@ export async function createStripeSession({
   metadata,
 }: CreatePaymentSessionParams) {
   if (!lineItems?.length && !priceId) throw new Error("STRIPE_PRICE_ID is required");
+
   if (!lineItems?.length && (!Number.isInteger(quantity) || quantity < 1)) {
     throw new Error("quantity must be a positive integer");
   }
+
   const checkoutLineItems = lineItems ?? (priceId ? [{ price: priceId, quantity }] : []);
+
   if (!checkoutLineItems.length) {
     throw new Error("At least one Stripe Checkout line item is required");
   }
@@ -202,6 +220,7 @@ export async function createStripeCheckout({
     ],
     metadata,
   });
+
   return { id: session.id, url: session.url };
 }
 

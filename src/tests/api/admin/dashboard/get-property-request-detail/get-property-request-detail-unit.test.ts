@@ -11,6 +11,7 @@ jest.mock("../../../../../utils/logger", () => ({
 }));
 
 const mockedFind = findPropertyRequest as jest.Mock;
+
 (toAdminRequestResponse as jest.Mock).mockImplementation((request) => ({ id: request.id }));
 const call = () => callHandler(getAdminPropertyRequestHandler, { params: { id: "r1" } });
 
@@ -20,6 +21,7 @@ describe("getAdminPropertyRequestHandler (unit)", () => {
   it("returns any client's request", async () => {
     mockedFind.mockResolvedValue({ id: "r1" });
     const { res } = await call();
+
     expect(mockedFind).toHaveBeenCalledWith({ id: "r1" });
     expect(res.json).toHaveBeenCalledWith({ id: "r1" });
   });

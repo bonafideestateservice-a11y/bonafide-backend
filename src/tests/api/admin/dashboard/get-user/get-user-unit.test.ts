@@ -15,6 +15,7 @@ describe("getUserHandler (unit)", () => {
   it("returns the client's profile", async () => {
     const createdAt = new Date("2025-02-20T00:00:00.000Z");
     const stats = { paidRequests: 8, totalSpent: 125000, averageResponseDays: 3 };
+
     mockedProfile.mockResolvedValue({
       user: {
         id: "u1",
@@ -50,12 +51,14 @@ describe("getUserHandler (unit)", () => {
   it("returns 404 for unknown users and non-clients", async () => {
     mockedProfile.mockResolvedValue(null);
     const { next } = await callHandler(getUserHandler, { params: { id: "x" } });
+
     expect(errorStatus(next)).toBe(404);
   });
 
   it("returns 500 when the query fails", async () => {
     mockedProfile.mockRejectedValue(new Error("db down"));
     const { next } = await callHandler(getUserHandler, { params: { id: "x" } });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

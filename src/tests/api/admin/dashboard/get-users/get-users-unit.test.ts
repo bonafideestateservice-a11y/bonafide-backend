@@ -42,6 +42,7 @@ describe("getUsersHandler (unit)", () => {
 
     expect(mockedGetUsers).toHaveBeenCalledWith("all", "john", 1, 20);
     const body = res.json.mock.calls[0][0];
+
     expect(body.data[0]).toEqual({
       id: "u1",
       agentId: null,
@@ -62,6 +63,7 @@ describe("getUsersHandler (unit)", () => {
     "returns 400 for query %j",
     async (query) => {
       const { next } = await callHandler(getUsersHandler, { query });
+
       expect(errorStatus(next)).toBe(400);
       expect(mockedGetUsers).not.toHaveBeenCalled();
     },
@@ -70,6 +72,7 @@ describe("getUsersHandler (unit)", () => {
   it("returns 500 when the query fails", async () => {
     mockedGetUsers.mockRejectedValue(new Error("db down"));
     const { next } = await callHandler(getUsersHandler);
+
     expect(errorStatus(next)).toBe(500);
   });
 });

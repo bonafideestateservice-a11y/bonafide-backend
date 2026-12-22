@@ -84,7 +84,9 @@ const getPlanCode = (event: PaystackEvent) => event.data?.plan?.plan_code;
 
 const paystackDate = (value: string | undefined) => {
   if (!value) return null;
+
   const parsed = new Date(value);
+
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
@@ -94,21 +96,28 @@ const addMonitoringInterval = (
   intervalCount: number,
 ) => {
   const end = new Date(start);
+
   if (interval === MonitoringInterval.WEEKLY) {
     end.setUTCDate(end.getUTCDate() + 7 * intervalCount);
+
     return end;
   }
+
   const months = interval === MonitoringInterval.QUARTERLY ? 3 * intervalCount : intervalCount;
   const day = end.getUTCDate();
+
   end.setUTCDate(1);
   end.setUTCMonth(end.getUTCMonth() + months);
   const lastDay = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
+
   end.setUTCDate(Math.min(day, lastDay));
+
   return end;
 };
 
 const findMonitoringSubscriptionForCharge = async (event: PaystackEvent) => {
   const subscriptionCode = getSubscriptionCode(event);
+
   if (subscriptionCode) {
     return prismaClient.monitoringSubscription.findUnique({
       where: {
@@ -122,7 +131,9 @@ const findMonitoringSubscriptionForCharge = async (event: PaystackEvent) => {
 
   const customerCode = getCustomerCode(event);
   const planCode = getPlanCode(event);
+
   if (!customerCode || !planCode) return null;
+
   const candidates = await prismaClient.monitoringSubscription.findMany({
     where: {
       provider: PaymentProvider.PAYSTACK,
@@ -131,6 +142,7 @@ const findMonitoringSubscriptionForCharge = async (event: PaystackEvent) => {
       providerPriceVersion: { is: { providerPriceId: planCode } },
     },
   });
+
   if (candidates.length <= 1) return candidates[0] ?? null;
 
   const chargedAt = paystackDate(event.data?.paid_at)?.getTime() ?? Date.now();
@@ -141,9 +153,11 @@ const findMonitoringSubscriptionForCharge = async (event: PaystackEvent) => {
       distance(a.currentPeriodEnd) - distance(b.currentPeriodEnd) ||
       Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE"),
   );
+
   logger.warn(
     `Paystack charge matched ${candidates.length} monitoring subscriptions for customer=${customerCode} plan=${planCode}; using subscription=${closest.providerSubscriptionId}`,
   );
+
   return closest;
 };
 
@@ -161,6 +175,7 @@ const renewalSnapshot = (subscription: MonitoringSubscription, amountMinor: numb
       `Paystack monitoring terms are incomplete subscriptionId=${subscription.providerSubscriptionId}`,
     );
   }
+
   if (
     subscription.monitoringPlanId &&
     (!subscription.providerPriceVersionId || !subscription.consentAt)
@@ -196,12 +211,14 @@ const renewalSnapshot = (subscription: MonitoringSubscription, amountMinor: numb
 
 const findSubscriptionForCharge = async (event: PaystackEvent) => {
   const subscriptionCode = getSubscriptionCode(event);
+
   if (subscriptionCode) {
     return prismaClient.paystackSubscription.findUnique({ where: { subscriptionCode } });
   }
 
   const customerCode = getCustomerCode(event);
   const planCode = getPlanCode(event);
+
   if (!customerCode || !planCode) return null;
 
   const candidates = await prismaClient.paystackSubscription.findMany({
@@ -212,6 +229,7 @@ const findSubscriptionForCharge = async (event: PaystackEvent) => {
       },
     },
   });
+
   if (candidates.length <= 1) return candidates[0] ?? null;
 
   const chargedAt = event.data?.paid_at ? new Date(event.data.paid_at).getTime() : Date.now();
@@ -222,9 +240,11 @@ const findSubscriptionForCharge = async (event: PaystackEvent) => {
       distance(a.nextPaymentDate) - distance(b.nextPaymentDate) ||
       Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE"),
   );
+
   logger.warn(
     `Paystack charge matched ${candidates.length} subscriptions for customer=${customerCode} plan=${planCode}; using subscription=${closest.subscriptionCode}`,
   );
+
   return closest;
 };
 
@@ -247,6 +267,7 @@ const verifySignature = (req: Request) => {
 /** The property payment a charge is for, from the metadata set when its checkout started. */
 const propertyPaymentIdOf = (event: PaystackEvent) => {
   let metadata = event.data?.metadata;
+
   if (typeof metadata === "string") {
     try {
       metadata = JSON.parse(metadata);
@@ -254,7 +275,9 @@ const propertyPaymentIdOf = (event: PaystackEvent) => {
       return undefined;
     }
   }
+
   const { kind, propertyPaymentId } = (metadata ?? {}) as Record<string, unknown>;
+
   return kind === "property_payment" && typeof propertyPaymentId === "string"
     ? propertyPaymentId
     : undefined;
@@ -262,12 +285,15 @@ const propertyPaymentIdOf = (event: PaystackEvent) => {
 
 const handleChargeSuccess = async (event: PaystackEvent) => {
   const reference = event.data?.reference;
+
   if (!reference) {
     logger.warn("Paystack charge.success did not include a reference");
+
     return;
   }
 
   const propertyPaymentId = propertyPaymentIdOf(event);
+
   if (propertyPaymentId) {
     await markPropertyPaymentSuccessful(propertyPaymentId, {
       provider: PaymentProvider.PAYSTACK,
@@ -275,6 +301,7 @@ const handleChargeSuccess = async (event: PaystackEvent) => {
       amount: Number(event.data?.amount ?? 0),
       currency: String(event.data?.currency ?? "NGN"),
     });
+
     return;
   }
 
@@ -286,6 +313,7 @@ const handleChargeSuccess = async (event: PaystackEvent) => {
 
   if (!transaction) {
     monitoringSubscription = await findMonitoringSubscriptionForCharge(event);
+
     if (monitoringSubscription) {
       const amountInCents = Number(event.data?.amount ?? 0);
       const paidAt = paystackDate(event.data?.paid_at) ?? new Date();
@@ -301,13 +329,16 @@ const handleChargeSuccess = async (event: PaystackEvent) => {
                 monitoringSubscription.intervalCount,
               )
             : null;
+
       if (!periodEnd) {
         throw new Error(
           `Paystack renewal period is missing subscription=${monitoringSubscription.providerSubscriptionId}`,
         );
       }
+
       period = { periodStart, periodEnd };
       const snapshot = renewalSnapshot(monitoringSubscription, amountInCents);
+
       transaction = await prismaClient.transaction.upsert({
         where: { providerRef: reference },
         create: {
@@ -340,11 +371,14 @@ const handleChargeSuccess = async (event: PaystackEvent) => {
     } else {
       // No transaction with this reference: a legacy subscription renewal.
       const subscription = await findSubscriptionForCharge(event);
+
       if (!subscription) {
         if (getPlanCode(event)) {
           throw new Error(`No subscription stored yet for Paystack renewal reference=${reference}`);
         }
+
         logger.warn(`Paystack transaction not found reference=${reference}`);
+
         return;
       }
 
@@ -367,9 +401,11 @@ const handleChargeSuccess = async (event: PaystackEvent) => {
     transaction.purpose === "RENEWAL"
   ) {
     monitoringSubscription = await findMonitoringSubscriptionForCharge(event);
+
     if (!monitoringSubscription) {
       throw new Error(`Paystack monitoring subscription not found reference=${reference}`);
     }
+
     const paidAt = paystackDate(event.data?.paid_at) ?? transaction.paidAt ?? new Date();
     const periodStart = monitoringSubscription.currentPeriodEnd ?? paidAt;
     const periodEndFromProvider = paystackDate(event.data?.next_payment_date);
@@ -383,16 +419,19 @@ const handleChargeSuccess = async (event: PaystackEvent) => {
               monitoringSubscription.intervalCount,
             )
           : null;
+
     if (!periodEnd) {
       throw new Error(
         `Paystack renewal period is missing subscription=${monitoringSubscription.providerSubscriptionId}`,
       );
     }
+
     period = { periodStart, periodEnd };
   }
 
   const amount = Number(event.data?.amount ?? transaction.amountInCents);
   const currency = String(event.data?.currency ?? transaction.currency).toUpperCase();
+
   if (amount !== transaction.amountInCents || currency !== transaction.currency.toUpperCase()) {
     throw new Error(`Paystack charge amount does not match transaction reference=${reference}`);
   }
@@ -406,7 +445,9 @@ const handleChargeSuccess = async (event: PaystackEvent) => {
         paidAt: paystackDate(event.data?.paid_at) ?? new Date(),
       },
     });
+
     await markRequestPaid(tx, verificationRequestId);
+
     return updated.count > 0;
   });
 
@@ -521,11 +562,14 @@ const handleChargeSuccess = async (event: PaystackEvent) => {
 
 const handleChargeFailure = async (event: PaystackEvent) => {
   const reference = event.data?.reference;
+
   if (!reference) return;
 
   const propertyPaymentId = propertyPaymentIdOf(event);
+
   if (propertyPaymentId) {
     await markPropertyPaymentFailed(propertyPaymentId, reference);
+
     return;
   }
 
@@ -535,8 +579,10 @@ const handleChargeFailure = async (event: PaystackEvent) => {
 
   if (!transaction) {
     const monitoringSubscription = await findMonitoringSubscriptionForCharge(event);
+
     if (monitoringSubscription) {
       const amountInCents = Number(event.data?.amount ?? 0);
+
       await recordFailedRenewal({
         verificationRequestId: monitoringSubscription.verificationRequestId,
         providerRef: reference,
@@ -546,10 +592,12 @@ const handleChargeFailure = async (event: PaystackEvent) => {
         providerPriceVersionId: monitoringSubscription.providerPriceVersionId ?? undefined,
         pricingSnapshot: renewalSnapshot(monitoringSubscription, amountInCents),
       });
+
       return;
     }
 
     const subscription = await findSubscriptionForCharge(event);
+
     if (!subscription) return;
 
     transaction = await prismaClient.transaction.create({
@@ -570,8 +618,10 @@ const handleChargeFailure = async (event: PaystackEvent) => {
       where: { id: transactionId, status: PaymentStatus.PENDING },
       data: { status: PaymentStatus.FAILED },
     });
+
     return markRequestPaymentFailed(tx, verificationRequestId);
   });
+
   announcePaymentFailed(result, verificationRequestId);
 };
 
@@ -583,6 +633,7 @@ const handleSubscriptionCreated = async (event: PaystackEvent) => {
 
   if (!subscriptionCode || !customerCode || !planCode) {
     logger.warn("Paystack subscription.create is missing subscription, customer, or plan data");
+
     return;
   }
 
@@ -594,11 +645,13 @@ const handleSubscriptionCreated = async (event: PaystackEvent) => {
       syncStatus: "READY",
     },
   });
+
   if (providerPriceVersion?.monitoringPlanId) {
     const user = await prismaClient.user.findUnique({
       where: { paystackCustomerCode: customerCode },
       select: { id: true },
     });
+
     if (!user) {
       throw new Error(
         `Paystack customer not found for monitoring subscription=${subscriptionCode}`,
@@ -629,15 +682,18 @@ const handleSubscriptionCreated = async (event: PaystackEvent) => {
       },
       orderBy: { paidAt: "desc" },
     });
+
     if (!transaction) {
       throw new Error(`No paid transaction found for Paystack subscription=${subscriptionCode}`);
     }
 
     const periodStart = transaction.paidAt ?? paystackDate(data?.createdAt) ?? new Date();
     const periodEnd = paystackDate(data?.next_payment_date);
+
     if (!periodEnd || periodEnd <= periodStart) {
       throw new Error(`Paystack subscription period is invalid subscription=${subscriptionCode}`);
     }
+
     await activateMonitoringForPaidTransaction({
       transactionId: transaction.id,
       provider: PaymentProvider.PAYSTACK,
@@ -648,6 +704,7 @@ const handleSubscriptionCreated = async (event: PaystackEvent) => {
       periodStart,
       periodEnd,
     });
+
     return;
   }
 
@@ -662,6 +719,7 @@ const handleSubscriptionCreated = async (event: PaystackEvent) => {
     logger.warn(
       `Unable to map Paystack subscription=${subscriptionCode} customer=${customerCode} plan=${planCode}`,
     );
+
     return;
   }
 
@@ -695,6 +753,7 @@ const handleSubscriptionCreated = async (event: PaystackEvent) => {
   }
 
   const parseDate = (value: unknown) => (typeof value === "string" ? new Date(value) : null);
+
   await prismaClient.paystackSubscription.upsert({
     where: { subscriptionCode },
     create: {
@@ -722,8 +781,10 @@ const handleSubscriptionStatusChange = async (event: PaystackEvent) => {
   const status = event.event
     ? subscriptionStatusByEvent[event.event as keyof typeof subscriptionStatusByEvent]
     : undefined;
+
   if (!subscriptionCode || !status) {
     logger.warn(`Paystack ${event.event} missing subscription code`);
+
     return;
   }
 
@@ -735,6 +796,7 @@ const handleSubscriptionStatusChange = async (event: PaystackEvent) => {
       },
     },
   });
+
   if (monitoringSubscription) {
     const previousStatus = monitoringSubscription.status;
     const terminalStatuses: MonitoringSubscriptionStatus[] = [
@@ -742,6 +804,7 @@ const handleSubscriptionStatusChange = async (event: PaystackEvent) => {
       MonitoringSubscriptionStatus.EXPIRED,
     ];
     const nextPaymentDate = paystackDate(event.data?.next_payment_date);
+
     await prismaClient.monitoringSubscription.updateMany({
       where: {
         provider: PaymentProvider.PAYSTACK,
@@ -775,8 +838,10 @@ const handleSubscriptionStatusChange = async (event: PaystackEvent) => {
     });
 
     const invoiceCode = event.data?.invoice_code;
+
     if (status === "PAYMENT_FAILED" && invoiceCode) {
       const amountInCents = Number(event.data?.amount ?? 0);
+
       await recordFailedRenewal({
         verificationRequestId: monitoringSubscription.verificationRequestId,
         providerRef: invoiceCode,
@@ -793,6 +858,7 @@ const handleSubscriptionStatusChange = async (event: PaystackEvent) => {
       );
     } else {
       await completeRequestIfFinished(prismaClient, monitoringSubscription.verificationRequestId);
+
       if (
         !terminalStatuses.includes(previousStatus) &&
         previousStatus !== MonitoringSubscriptionStatus.NON_RENEWING
@@ -800,6 +866,7 @@ const handleSubscriptionStatusChange = async (event: PaystackEvent) => {
         announceSubscriptionEnded(monitoringSubscription.verificationRequestId);
       }
     }
+
     return;
   }
 
@@ -807,6 +874,7 @@ const handleSubscriptionStatusChange = async (event: PaystackEvent) => {
     where: { subscriptionCode },
     select: { verificationRequestId: true, status: true },
   });
+
   if (!subscription) return;
 
   await prismaClient.paystackSubscription.updateMany({
@@ -821,6 +889,7 @@ const handleSubscriptionStatusChange = async (event: PaystackEvent) => {
   });
 
   const invoiceCode = event.data?.invoice_code;
+
   if (status === "PAYMENT_FAILED" && invoiceCode) {
     await recordFailedRenewal({
       verificationRequestId: subscription.verificationRequestId,
@@ -836,6 +905,7 @@ const handleSubscriptionStatusChange = async (event: PaystackEvent) => {
   } else {
     // NON_RENEWING or DISABLED: no more renewals will be charged.
     await completeRequestIfFinished(prismaClient, subscription.verificationRequestId);
+
     // Paystack sends not_renew, then disable at period end: only the first tells the client.
     if (subscription.status !== "NON_RENEWING" && subscription.status !== "DISABLED") {
       announceSubscriptionEnded(subscription.verificationRequestId);
@@ -852,15 +922,19 @@ const handleInvoice = async (event: PaystackEvent) => {
   const subscriptionCode = getSubscriptionCode(event);
   const subscription = event.data?.subscription as { next_payment_date?: unknown } | undefined;
   const nextPaymentDate = subscription?.next_payment_date;
+
   if (!subscriptionCode || typeof nextPaymentDate !== "string") return;
 
   const parsedNextPaymentDate = paystackDate(nextPaymentDate);
+
   if (!parsedNextPaymentDate) {
     logger.warn(
       `Paystack invoice has an invalid next payment date subscription=${subscriptionCode}`,
     );
+
     return;
   }
+
   await prismaClient.monitoringSubscription.updateMany({
     where: {
       provider: PaymentProvider.PAYSTACK,
@@ -876,8 +950,10 @@ const handleInvoice = async (event: PaystackEvent) => {
 
 const handleExpiringCards = async (event: PaystackEvent) => {
   const customerCode = event.data?.customer?.customer_code;
+
   if (!customerCode) {
     logger.warn("Paystack subscription.expiring_cards did not include a customer code");
+
     return;
   }
 
@@ -885,12 +961,14 @@ const handleExpiringCards = async (event: PaystackEvent) => {
     where: { paystackCustomerCode: customerCode },
     select: { email: true, fullName: true },
   });
+
   if (!user) return;
 };
 
 export const paystackWebhook = async (req: Request, res: Response, _next: NextFunction) => {
   if (!verifySignature(req)) {
     logger.error("Paystack webhook signature verification failed");
+
     return res.sendStatus(400);
   }
 
@@ -942,9 +1020,11 @@ export const paystackWebhook = async (req: Request, res: Response, _next: NextFu
     }
 
     await prismaClient.webhookEvent.update({ where: { eventId }, data: { processed: true } });
+
     return res.sendStatus(200);
   } catch (error) {
     logger.error(`Error handling Paystack event=${event.event} eventId=${eventId}: ${error}`);
+
     return res.sendStatus(500);
   }
 };
@@ -956,22 +1036,28 @@ export const paystackWebhook = async (req: Request, res: Response, _next: NextFu
  */
 export const callback_url = async (req: Request, res: Response) => {
   const { success, failure } = paymentPages();
+
   if (!success || !failure) {
     logger.error(
       "PAYMENT_SUCCESS_URL and PAYMENT_FAILURE_URL must be set for the Paystack callback",
     );
+
     return res.status(500).json({ error: "Payment pages are not configured" });
   }
 
   const reference = typeof req.query.reference === "string" ? req.query.reference.trim() : "";
+
   if (!reference) return res.redirect(302, failure);
 
   let paid = false;
+
   try {
     paid = (await verifyPaystackTransaction(reference)).status === "success";
   } catch (error) {
     logger.warn(`Could not verify Paystack reference=${reference}: ${error}`);
   }
+
   const page = paid ? success : failure;
+
   return res.redirect(302, withQuery(page, "reference", encodeURIComponent(reference)));
 };

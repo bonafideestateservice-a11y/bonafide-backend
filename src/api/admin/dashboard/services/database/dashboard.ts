@@ -125,6 +125,7 @@ export const getDashboardAnalytics = async (range: AnalyticsRange) => {
   const points = Array.from({ length: Math.round((to - from) / DAY_MS) }, (_, index) => {
     const day = new Date(from + index * DAY_MS);
     const date = day.toISOString().slice(0, 10);
+
     return {
       label: range === "this_month" ? String(day.getUTCDate()) : WEEKDAYS[index],
       date,

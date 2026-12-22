@@ -33,7 +33,9 @@ export const countUnviewedVerificationReports = async (userId: string): Promise<
         verificationRequest: { userId },
       },
     });
+
     logger.info(`Counted unviewed verification reports userId=${userId} count=${count}`);
+
     return count;
   } catch (error) {
     logger.error(`Error counting unviewed verification reports ${error}`);
@@ -48,12 +50,14 @@ export const createVerificationReport = async (
     const verificationReport = await prismaClient.verificationReport.create({
       data,
     });
+
     appEvents.emit(AppEventTypes.REPORT_UPLOADED, {
       reportId: verificationReport.id,
       verificationRequestId: verificationReport.verificationRequestId,
       submittedByAgentId: verificationReport.submittedByAgentId,
     });
     logger.info(`Verification report created successfully reportId=${verificationReport.id}`);
+
     return verificationReport;
   } catch (error) {
     logger.error(`Error creating verification report ${error}`);
@@ -66,7 +70,9 @@ export const getAllVerificationReports = async (): Promise<VerificationReport[]>
     const verificationReports = await prismaClient.verificationReport.findMany({
       orderBy: { createdAt: "desc" },
     });
+
     logger.info(`Fetched all verification reports count=${verificationReports.length}`);
+
     return verificationReports;
   } catch (error) {
     logger.error(`Error fetching verification reports ${error}`);
@@ -85,9 +91,11 @@ export const findVerificationReport = async (
           where: { verificationRequestId: unique.verificationRequestId },
           orderBy: { generatedAt: "desc" },
         });
+
     logger.info(
       `Verification report lookup criteria=${JSON.stringify(unique)} found=${!!verificationReport}`,
     );
+
     return verificationReport;
   } catch (error) {
     logger.error(`Error finding verification report ${error} criteria=${JSON.stringify(unique)}`);
@@ -110,7 +118,9 @@ export const updateVerificationReport = async (
           : {}),
       },
     });
+
     logger.info(`Verification report updated successfully reportId=${updated.id}`);
+
     return updated;
   } catch (error) {
     logger.error(`Error updating verification report ${error}`);
@@ -123,7 +133,9 @@ export const deleteVerificationReport = async (
 ): Promise<VerificationReport> => {
   try {
     const deleted = await prismaClient.verificationReport.delete({ where });
+
     logger.info(`Verification report deleted successfully reportId=${deleted.id}`);
+
     return deleted;
   } catch (error) {
     logger.error(`Error deleting verification report ${error}`);

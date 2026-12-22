@@ -1,7 +1,12 @@
 import { Request, Response, NextFunction } from "express";
 import { patchVerificationRequestNotificationPreferences } from "../../../../../api/client/verification/handlers/patch-verification-request-notification-preferences";
 import * as databaseService from "../../../../../api/client/verification/services/database/verification-request";
-import { ApiError, HttpStatusCode, NotFoundError, BadRequestError } from "../../../../../exceptions";
+import {
+  ApiError,
+  HttpStatusCode,
+  NotFoundError,
+  BadRequestError,
+} from "../../../../../exceptions";
 import { CustomRequest } from "../../../../../middlewares/check-jwt";
 
 jest.mock("../../../../../api/client/verification/services/database/verification-request");
@@ -15,7 +20,7 @@ describe("PATCH /verification-requests/:id/notification-preferences - Unit", () 
     req = {
       params: { id: "req-123" },
       user: { id: "user-123" } as any,
-      body: {}
+      body: {},
     };
     res = {
       status: jest.fn().mockReturnThis(),
@@ -46,28 +51,34 @@ describe("PATCH /verification-requests/:id/notification-preferences - Unit", () 
   });
 
   it("should return 400 if no valid boolean is provided", async () => {
-    (databaseService.findVerificationRequest as jest.Mock).mockResolvedValue({ id: "req-123", userId: "user-123" });
+    (databaseService.findVerificationRequest as jest.Mock).mockResolvedValue({
+      id: "req-123",
+      userId: "user-123",
+    });
     req.body = { notifyOnInspectionStart: "yes" }; // invalid type
     await patchVerificationRequestNotificationPreferences(req as Request, res as Response, next);
     expect(next).toHaveBeenCalledWith(expect.any(BadRequestError));
   });
 
   it("should update preferences successfully", async () => {
-    (databaseService.findVerificationRequest as jest.Mock).mockResolvedValue({ id: "req-123", userId: "user-123" });
-    
+    (databaseService.findVerificationRequest as jest.Mock).mockResolvedValue({
+      id: "req-123",
+      userId: "user-123",
+    });
+
     req.body = { notifyOnInspectionStart: false, notifyOnReportReady: true };
-    
+
     (databaseService.updateVerificationRequest as jest.Mock).mockResolvedValue({
       id: "req-123",
       notifyOnInspectionStart: false,
-      notifyOnReportReady: true
+      notifyOnReportReady: true,
     });
 
     await patchVerificationRequestNotificationPreferences(req as Request, res as Response, next);
 
     expect(databaseService.updateVerificationRequest).toHaveBeenCalledWith(
       { id: "req-123" },
-      { notifyOnInspectionStart: false, notifyOnReportReady: true }
+      { notifyOnInspectionStart: false, notifyOnReportReady: true },
     );
     expect(res.status).toHaveBeenCalledWith(HttpStatusCode.OK);
     expect(res.json).toHaveBeenCalledWith({
@@ -75,8 +86,8 @@ describe("PATCH /verification-requests/:id/notification-preferences - Unit", () 
       message: "Notification preferences updated successfully",
       data: {
         notifyOnInspectionStart: false,
-        notifyOnReportReady: true
-      }
+        notifyOnReportReady: true,
+      },
     });
   });
 });

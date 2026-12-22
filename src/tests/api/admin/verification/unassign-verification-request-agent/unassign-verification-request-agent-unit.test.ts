@@ -15,6 +15,7 @@ describe("unassignVerificationRequestAgent (unit)", () => {
   it("unassigns and returns the request to pending", async () => {
     unassign.mockResolvedValue("UNASSIGNED");
     const { res } = await callHandler(unassignVerificationRequestAgent, { params: { id: "vr-1" } });
+
     expect(unassign).toHaveBeenCalledWith("vr-1");
     expect(res.json).toHaveBeenCalledWith({ verificationRequestId: "vr-1", status: "PENDING" });
   });
@@ -27,6 +28,7 @@ describe("unassignVerificationRequestAgent (unit)", () => {
     const { next } = await callHandler(unassignVerificationRequestAgent, {
       params: { id: "vr-1" },
     });
+
     expect(errorStatus(next)).toBe(status);
   });
 
@@ -35,6 +37,7 @@ describe("unassignVerificationRequestAgent (unit)", () => {
     const { next } = await callHandler(unassignVerificationRequestAgent, {
       params: { id: "vr-1" },
     });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

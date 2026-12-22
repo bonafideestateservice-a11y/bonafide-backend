@@ -16,6 +16,7 @@ beforeAll(async () => {
       role: "ADMIN",
     },
   });
+
   adminId = admin.id;
   adminToken = generateToken({ id: admin.id });
 
@@ -29,6 +30,7 @@ beforeAll(async () => {
       }),
     ),
   );
+
   propertyIds = properties.map((property) => property.id);
 });
 
@@ -72,6 +74,7 @@ describe("GET /api/v1/admin/properties", () => {
     const agent = await prismaClient.verificationAgent.create({
       data: { userId: agentUser.id, name: "Card Agent" },
     });
+
     await prismaClient.property.update({
       where: { id: propertyIds[1] },
       data: { agentId: agent.id },

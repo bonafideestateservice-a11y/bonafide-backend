@@ -10,6 +10,7 @@ export const getDashboardStatsHandler = async (
 ): Promise<void> => {
   try {
     const stats = await getDashboardStats();
+
     res.status(HttpStatusCode.OK).json(stats);
   } catch (error) {
     logger.error(`Error getting dashboard stats: ${error}`);

@@ -13,6 +13,7 @@ export const markAllClientNotificationsReadHandler = async (
   try {
     const userId = (req as CustomRequest).user?.id as string;
     const { count } = await markInAppNotificationsRead(userId);
+
     res.status(HttpStatusCode.OK).json({ updated: count });
   } catch (error) {
     logger.error(`Error marking client notifications read: ${error}`);

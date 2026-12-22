@@ -1,4 +1,5 @@
 const createPaystackCheckout = jest.fn();
+
 jest.mock("../../../../../libs/paystack/paystack", () => ({
   ...jest.requireActual("../../../../../libs/paystack/paystack"),
   createPaystackCheckout,
@@ -19,6 +20,7 @@ beforeAll(async () => {
 beforeEach(() => {
   createPaystackCheckout.mockImplementation(async () => {
     checkouts += 1;
+
     return {
       reference: `ref_${fx.tag}_${checkouts}`,
       authorization_url: `https://checkout.paystack.com/${checkouts}`,
@@ -36,6 +38,7 @@ const pay = (id: string, method: string, key?: string) => {
     .post(`/api/v1/client/property-requests/${id}/payment/paystack`)
     .set("Authorization", `Bearer ${client.token}`)
     .send({ method });
+
   return key ? call.set("Idempotency-Key", key) : call;
 };
 
@@ -84,24 +87,29 @@ describe("POST /api/v1/client/property-requests/:id/payment/paystack", () => {
 
   it("refuses payments that aren't open yet, already paid or for another client", async () => {
     const early = await fx.createPurchase(client.id, "CONSULTATION");
+
     expect((await pay(early.id, "CARD")).status).toBe(409);
 
     const paid = await fx.createPurchase(client.id);
+
     await prismaClient.propertyPayment.update({
       where: { requestId: paid.id },
       data: { status: "SUCCESSFUL" },
     });
     const response = await pay(paid.id, "CARD");
+
     expect(response.status).toBe(409);
     expect(response.body.message).toBe("This purchase has already been paid for.");
 
     const other = await fx.createUser("CLIENT", "other");
     const theirs = await fx.createPurchase(other.id);
+
     expect((await pay(theirs.id, "CARD")).status).toBe(404);
   });
 
   it("returns 400 for an unknown method", async () => {
     const purchase = await fx.createPurchase(client.id);
+
     expect((await pay(purchase.id, "CASH")).status).toBe(400);
   });
 });

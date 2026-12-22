@@ -22,13 +22,18 @@ export const assignPropertyAgentHandler = async (
   next: NextFunction,
 ): Promise<void> => {
   const agentId = typeof req.body?.agentId === "string" ? req.body.agentId.trim() : "";
+
   if (!agentId) return next(new BadRequestError("agentId is required."));
+
   try {
     const agent = await findAgentStatus(agentId);
+
     if (!agent) return next(new NotFoundError("Verification agent not found."));
+
     if (agent.status === AgentStatus.INACTIVE) {
       return next(new BadRequestError("Verification agent is inactive."));
     }
+
     if ((await countAgentProperties(agentId, req.params.id)) >= MAX_AGENT_PROPERTIES) {
       return next(
         new ConflictError(
@@ -36,7 +41,9 @@ export const assignPropertyAgentHandler = async (
         ),
       );
     }
+
     const property = await setPropertyAgent(req.params.id, agentId);
+
     res
       .status(HttpStatusCode.OK)
       .json({ ...property, updatedAt: property.updatedAt.toISOString() });
@@ -44,6 +51,7 @@ export const assignPropertyAgentHandler = async (
     if (error instanceof Error && "code" in error && error.code === "P2025") {
       return next(new NotFoundError("Property not found."));
     }
+
     logger.error(`Error assigning property agent: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }

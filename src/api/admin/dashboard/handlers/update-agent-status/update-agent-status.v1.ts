@@ -16,12 +16,16 @@ export const updateAgentStatusHandler = async (
   next: NextFunction,
 ): Promise<void> => {
   const status = req.body?.status;
+
   if (status !== AgentStatus.ACTIVE && status !== AgentStatus.INACTIVE) {
     return next(new BadRequestError("status must be ACTIVE or INACTIVE."));
   }
+
   try {
     const result = await setAgentStatus(req.params.id, status);
+
     if (!result) return next(new NotFoundError("Verification agent not found."));
+
     res.status(HttpStatusCode.OK).json(result);
   } catch (error) {
     logger.error(`Error updating agent status: ${error}`);

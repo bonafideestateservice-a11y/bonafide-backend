@@ -37,6 +37,7 @@ const as = (token: string) => ({ Authorization: `Bearer ${token}` });
 describe("admin notifications", () => {
   it("GET /notifications lists only the caller's in-app notifications", async () => {
     const response = await request(app).get("/api/v1/admin/notifications").set(as(admin.token));
+
     expect(response.status).toBe(200);
     expect(response.body.data.map((n: { id: string }) => n.id)).toEqual([mine.id]);
     expect(response.body).toMatchObject({ unreadCount: 1, meta: { page: 1, totalItems: 1 } });
@@ -46,15 +47,18 @@ describe("admin notifications", () => {
     const read = await request(app)
       .patch(`/api/v1/admin/notifications/${mine.id}/read`)
       .set(as(admin.token));
+
     expect(read.status).toBe(200);
     const unread = await request(app)
       .get("/api/v1/admin/notifications?unreadOnly=true")
       .set(as(admin.token));
+
     expect(unread.body.data).toEqual([]);
 
     const notMine = await request(app)
       .patch(`/api/v1/admin/notifications/${mine.id}/read`)
       .set(as(other.token));
+
     expect(notMine.status).toBe(404);
   });
 
@@ -62,8 +66,10 @@ describe("admin notifications", () => {
     const response = await request(app)
       .patch("/api/v1/admin/notifications/read-all")
       .set(as(other.token));
+
     expect(response.body).toEqual({ updated: 1 });
     const inbox = await request(app).get("/api/v1/admin/notifications").set(as(other.token));
+
     expect(inbox.body.unreadCount).toBe(0);
   });
 

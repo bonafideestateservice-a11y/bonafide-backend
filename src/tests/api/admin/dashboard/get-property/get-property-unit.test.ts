@@ -46,12 +46,14 @@ describe("getPropertyHandler (admin, unit)", () => {
   it("returns 404 when the property is missing or deleted", async () => {
     mockedDetail.mockResolvedValue(null);
     const { next } = await callHandler(getPropertyHandler, { params: { id: "x" } });
+
     expect(errorStatus(next)).toBe(404);
   });
 
   it("returns 500 when the query fails", async () => {
     mockedDetail.mockRejectedValue(new Error("db down"));
     const { next } = await callHandler(getPropertyHandler, { params: { id: "x" } });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

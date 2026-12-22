@@ -25,6 +25,7 @@ const unassign = (id: string) =>
 
 const assignedRequest = async (status: "ASSIGNED" | "REPORT_SUBMITTED") => {
   const paid = await fx.createPaidRequest(clientId, "IN_PROGRESS");
+
   await prismaClient.agentAssignment.create({
     data: { verificationRequestId: paid.id, agentId, transactionId: paid.paymentId, status },
   });
@@ -32,6 +33,7 @@ const assignedRequest = async (status: "ASSIGNED" | "REPORT_SUBMITTED") => {
     where: { id: paid.paymentId },
     data: { assignedAt: new Date() },
   });
+
   return paid;
 };
 
@@ -57,11 +59,13 @@ describe("DELETE /api/v1/admin/verification-requests/:id/assign-agent", () => {
 
   it("returns 404 when no agent is assigned", async () => {
     const paid = await fx.createPaidRequest(clientId);
+
     expect((await unassign(paid.id)).status).toBe(404);
   });
 
   it("returns 409 once the report is submitted", async () => {
     const paid = await assignedRequest("REPORT_SUBMITTED");
+
     expect((await unassign(paid.id)).status).toBe(409);
   });
 });

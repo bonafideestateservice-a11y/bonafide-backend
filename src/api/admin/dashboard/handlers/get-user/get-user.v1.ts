@@ -11,8 +11,11 @@ export const getUserHandler = async (
 ): Promise<void> => {
   try {
     const profile = await getClientProfile(req.params.id);
+
     if (!profile) return next(new NotFoundError("Client not found."));
+
     const { user, stats, recentActivity } = profile;
+
     res.status(HttpStatusCode.OK).json({
       id: user.id,
       name: user.fullName,

@@ -30,6 +30,7 @@ const htmlEmails: {
 } = {
   [EmailTemplate.USER_REGISTERED]: (data) => {
     const d = escaped(data);
+
     return {
       subject: `Welcome to Bonafide, ${data.firstName}`,
       html: renderEmailHtml({
@@ -45,6 +46,7 @@ const htmlEmails: {
   },
   [EmailTemplate.FORGOT_PASSWORD]: (data) => {
     const d = escaped(data);
+
     return {
       subject: "Your password reset code",
       html: renderEmailHtml({
@@ -60,6 +62,7 @@ const htmlEmails: {
   },
   [EmailTemplate.PAYMENT_RECEIVED]: (data) => {
     const d = escaped(data);
+
     return {
       subject: `Payment received: ${data.currency} ${data.amount}`,
       html: renderEmailHtml({
@@ -112,12 +115,14 @@ const htmlEmails: {
       ["Quote ID", d.quoteId],
       ["Verification quote", `${d.currency} ${d.quoteAmount}`],
     ];
+
     if (d.monitoringPlanName) {
       details.push(
         ["Monitoring plan", d.monitoringPlanName],
         ["Monitoring (first period)", `${d.currency} ${d.monitoringAmount}`],
       );
     }
+
     details.push(["Total amount due", `${d.currency} ${d.totalAmount}`]);
 
     return {
@@ -144,9 +149,11 @@ const isHtmlEmail = (template: EmailTemplate): template is HtmlEmailTemplate =>
 /** The subject and HTML for an email sent without a template, or null if it uses a template. */
 export const renderHtmlEmail = (content: EmailContent) => {
   if (!isHtmlEmail(content.template)) return null;
+
   const render = htmlEmails[content.template] as (data: unknown) => {
     subject: string;
     html: string;
   };
+
   return render(content.data);
 };

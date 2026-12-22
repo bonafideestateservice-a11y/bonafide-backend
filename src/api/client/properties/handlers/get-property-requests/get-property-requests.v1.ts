@@ -14,15 +14,18 @@ export const getPropertyRequestsHandler = async (
 ): Promise<void> => {
   const paging = parsePaging(req.query);
   const { type, status } = req.query;
+
   if (!paging) {
     return next(new BadRequestError("page and limit must be positive integers (limit ≤ 100)."));
   }
+
   if (
     type !== undefined &&
     !Object.values(PropertyRequestType).includes(type as PropertyRequestType)
   ) {
     return next(new BadRequestError("type must be PURCHASE or CONSULTATION."));
   }
+
   if (
     status !== undefined &&
     !Object.values(PropertyRequestStatus).includes(status as PropertyRequestStatus)
@@ -33,12 +36,14 @@ export const getPropertyRequestsHandler = async (
       ),
     );
   }
+
   try {
     const where = {
       userId: userIdOf(req),
       ...(type ? { type: type as PropertyRequestType } : {}),
       ...(status ? { status: status as PropertyRequestStatus } : {}),
     };
+
     res
       .status(HttpStatusCode.OK)
       .json(await listPropertyRequests(where, paging.page, paging.limit));

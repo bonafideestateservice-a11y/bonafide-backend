@@ -1,4 +1,5 @@
 const upload = jest.fn();
+
 jest.mock("cloudinary", () => ({ v2: { config: jest.fn(), uploader: { upload } } }));
 jest.mock("../../../../../api/admin/dashboard/services/database/property", () => ({
   createProperty: jest.fn(),
@@ -52,6 +53,7 @@ describe("createPropertyHandler (unit)", () => {
   it("still returns the property when recording the activity fails", async () => {
     (recordPropertyAdded as jest.Mock).mockRejectedValueOnce(new Error("db down"));
     const { res } = await callHandler(createPropertyHandler, { body: validBody });
+
     expect(res.status).toHaveBeenCalledWith(201);
   });
 
@@ -127,6 +129,7 @@ describe("createPropertyHandler (unit)", () => {
     const { next } = await callHandler(createPropertyHandler, {
       body: { ...validBody, ...change },
     });
+
     expect(errorStatus(next)).toBe(400);
     expect(create).not.toHaveBeenCalled();
   });
@@ -134,6 +137,7 @@ describe("createPropertyHandler (unit)", () => {
   it("returns 500 when saving fails", async () => {
     create.mockRejectedValue(new Error("db down"));
     const { next } = await callHandler(createPropertyHandler, { body: validBody });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

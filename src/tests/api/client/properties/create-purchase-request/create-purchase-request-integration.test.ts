@@ -19,6 +19,7 @@ const submit = (propertyId: string, key?: string) => {
   const call = request(app)
     .post(`/api/v1/client/properties/${propertyId}/purchase-requests`)
     .set("Authorization", `Bearer ${client.token}`);
+
   return key ? call.set("Idempotency-Key", key) : call;
 };
 
@@ -61,11 +62,13 @@ describe("POST /api/v1/client/properties/:id/purchase-requests", () => {
     const property = await fx.createProperty({ name: `Banana Island House ${fx.tag}` });
 
     const created = await submit(property.id);
+
     await submit(property.id);
 
     const notifications = await prismaClient.notification.findMany({
       where: { userId: admin.id, type: "PROPERTY_REQUEST_CREATED" },
     });
+
     expect(notifications).toHaveLength(1);
     expect(notifications[0]).toMatchObject({
       title: "New purchase request",
@@ -105,6 +108,7 @@ describe("POST /api/v1/client/properties/:id/purchase-requests", () => {
 
   it("returns 404 for unpublished properties and 401 without a token", async () => {
     const draft = await fx.createProperty({ isPublished: false });
+
     expect((await submit(draft.id)).status).toBe(404);
     expect(
       (await request(app).post(`/api/v1/client/properties/${draft.id}/purchase-requests`)).status,

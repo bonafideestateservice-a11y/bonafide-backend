@@ -30,6 +30,7 @@ export const createStripeVerificationCheckout = async (
   userId: string,
 ): Promise<VerificationCheckout> => {
   let transactionId: string | undefined;
+
   try {
     const pricing = await findVerificationCheckoutPricing({
       requestId: verificationRequestId,
@@ -37,17 +38,21 @@ export const createStripeVerificationCheckout = async (
       provider: PaymentProvider.STRIPE,
     });
     const tier = pricing.request.verificationTier;
+
     if (!tier) throw new Error("Verification tier is unavailable");
 
     const reservation = await reservePricedTransaction(
       createVerificationCheckoutTransactionData(pricing),
     );
     const transaction = reservation.transaction;
+
     transactionId = transaction.id;
+
     if (reservation.reused) {
       if (!transaction.providerRef || !transaction.authorizationUrl) {
         throw new Error(`Reusable Stripe checkout is incomplete transactionId=${transaction.id}`);
       }
+
       return {
         provider: PaymentProvider.STRIPE,
         transactionId: transaction.id,
@@ -61,6 +66,7 @@ export const createStripeVerificationCheckout = async (
     if (pricing.request.monitoringPlan && !pricing.monitoringPriceVersion?.providerPriceId) {
       throw new Error("Stripe monitoring price is unavailable");
     }
+
     const lineItems = [
       ...(pricing.tierPriceVersion?.providerPriceId
         ? [{ price: pricing.tierPriceVersion.providerPriceId, quantity: 1 }]
@@ -88,6 +94,7 @@ export const createStripeVerificationCheckout = async (
         description: `Stripe transaction by user ${userId}`,
       },
     });
+
     if (!session.id || !session.url) {
       throw new Error("Stripe returned an invalid checkout session");
     }
@@ -118,6 +125,7 @@ export const createStripeVerificationCheckout = async (
         data: { status: PaymentStatus.FAILED },
       });
     }
+
     logger.error(
       `Error initializing Stripe verification checkout requestId=${verificationRequestId}: ${error}`,
     );
@@ -130,6 +138,7 @@ export const createPaystackVerificationCheckout = async (
   userId: string,
 ): Promise<VerificationCheckout> => {
   let transactionId: string | undefined;
+
   try {
     const pricing = await findVerificationCheckoutPricing({
       requestId: verificationRequestId,
@@ -140,11 +149,14 @@ export const createPaystackVerificationCheckout = async (
       createVerificationCheckoutTransactionData(pricing),
     );
     const transaction = reservation.transaction;
+
     transactionId = transaction.id;
+
     if (reservation.reused) {
       if (!transaction.providerRef || !transaction.authorizationUrl || !transaction.accessCode) {
         throw new Error(`Reusable Paystack checkout is incomplete transactionId=${transaction.id}`);
       }
+
       return {
         provider: PaymentProvider.PAYSTACK,
         transactionId: transaction.id,
@@ -158,11 +170,16 @@ export const createPaystackVerificationCheckout = async (
     if (pricing.request.monitoringPlan && !pricing.monitoringPriceVersion?.providerPriceId) {
       throw new Error("Paystack monitoring plan is unavailable");
     }
+
     let customerCode = pricing.request.user.paystackCustomerCode;
+
     if (!customerCode) {
       const customer = await createPaystackCustomer(pricing.request.user.email);
+
       customerCode = customer.customer_code;
+
       if (!customerCode) throw new Error("Paystack customer code was not returned");
+
       await prismaClient.user.update({
         where: { id: userId },
         data: { paystackCustomerCode: customerCode },
@@ -184,6 +201,7 @@ export const createPaystackVerificationCheckout = async (
       verificationRequestId,
       transactionId,
     });
+
     if (!session?.reference || !session.authorization_url || !session.access_code) {
       throw new Error("Paystack returned an invalid transaction session");
     }
@@ -218,6 +236,7 @@ export const createPaystackVerificationCheckout = async (
         data: { status: PaymentStatus.FAILED },
       });
     }
+
     logger.error(
       `Error initializing Paystack verification checkout requestId=${verificationRequestId}: ${error}`,
     );

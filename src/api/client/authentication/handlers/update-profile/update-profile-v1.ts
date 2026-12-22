@@ -26,6 +26,7 @@ export const updateProfile = async (
 ): Promise<void> => {
   try {
     const userId = (req as CustomRequest).user?.id;
+
     if (!userId) return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
 
     const body = req.body as {
@@ -47,33 +48,43 @@ export const updateProfile = async (
       if (typeof body.fullName !== "string" || !body.fullName.trim()) {
         return next(new BadRequestError("Full name must be a non-empty string."));
       }
+
       data.fullName = body.fullName.trim();
     }
+
     if (body.phone !== undefined) {
       if (typeof body.phone !== "string")
         return next(new BadRequestError("Phone must be a string."));
+
       data.phone = body.phone.trim() || null;
     }
+
     if (body.location !== undefined) {
       if (typeof body.location !== "string") {
         return next(new BadRequestError("Location must be a string."));
       }
+
       data.location = body.location.trim() || null;
     }
+
     if (body.countryCode !== undefined) {
       if (typeof body.countryCode !== "string") {
         return next(
           new BadRequestError("Country code must be a two-letter ISO 3166-1 alpha-2 code."),
         );
       }
+
       const countryCode = body.countryCode.trim();
+
       if (countryCode && !/^[A-Za-z]{2}$/.test(countryCode)) {
         return next(
           new BadRequestError("Country code must be a two-letter ISO 3166-1 alpha-2 code."),
         );
       }
+
       data.countryCode = countryCode ? countryCode.toUpperCase() : null;
     }
+
     if (file) {
       const fileType = file.mimetype || "application/octet-stream";
       const upload = await cloudinary.uploader.upload(
@@ -83,13 +94,18 @@ export const updateProfile = async (
           resource_type: "image",
         },
       );
+
       data.profilePhoto = upload.secure_url;
     }
+
     if (!Object.keys(data).length) return next(new BadRequestError("No profile changes provided."));
 
     const current = await getClientProfile(userId);
+
     if (!current) return next(new NotFoundError("Profile not found."));
+
     const profile = await updateClientProfile(userId, data);
+
     res.status(HttpStatusCode.OK).json(profile);
   } catch (error) {
     logger.error(`Error updating client profile: ${error}`);

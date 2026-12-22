@@ -14,17 +14,20 @@ describe("updateAgentStatusHandler (unit)", () => {
 
   it("suspends and reports what happened to open jobs", async () => {
     const result = { id: "ag1", status: "INACTIVE", reassigned: 2, unassigned: 1 };
+
     setStatus.mockResolvedValue(result);
     const { res } = await callHandler(updateAgentStatusHandler, {
       params: { id: "ag1" },
       body: { status: "INACTIVE" },
     });
+
     expect(setStatus).toHaveBeenCalledWith("ag1", "INACTIVE");
     expect(res.json).toHaveBeenCalledWith(result);
   });
 
   it.each([{}, { status: "SUSPENDED" }])("rejects body %j", async (body) => {
     const { next } = await callHandler(updateAgentStatusHandler, { params: { id: "ag1" }, body });
+
     expect(errorStatus(next)).toBe(400);
     expect(setStatus).not.toHaveBeenCalled();
   });
@@ -35,6 +38,7 @@ describe("updateAgentStatusHandler (unit)", () => {
       params: { id: "x" },
       body: { status: "ACTIVE" },
     });
+
     expect(errorStatus(next)).toBe(404);
   });
 
@@ -44,6 +48,7 @@ describe("updateAgentStatusHandler (unit)", () => {
       params: { id: "ag1" },
       body: { status: "ACTIVE" },
     });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

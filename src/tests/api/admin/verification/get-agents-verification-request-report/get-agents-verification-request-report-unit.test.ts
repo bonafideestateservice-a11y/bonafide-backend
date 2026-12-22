@@ -23,6 +23,7 @@ function buildMockReqRes() {
     json: jest.fn(),
   } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -51,6 +52,7 @@ describe("getAgentsVerificationRequestReport handler (unit)", () => {
       ],
       reportDocument: null,
     };
+
     mockedGetReport.mockResolvedValue(report);
     const { req, res, next } = buildMockReqRes();
 
@@ -65,6 +67,7 @@ describe("getAgentsVerificationRequestReport handler (unit)", () => {
   it("returns 404 when the report is not found", async () => {
     mockedGetReport.mockResolvedValue(null);
     const { req, res, next } = buildMockReqRes();
+
     await getAgentsVerificationRequestReport(req, res, next);
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: HttpStatusCode.NOT_FOUND }),

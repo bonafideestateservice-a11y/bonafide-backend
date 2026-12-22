@@ -11,11 +11,13 @@ export const deletePropertyHandler = async (
 ): Promise<void> => {
   try {
     const property = await deleteProperty(req.params.id);
+
     res.status(HttpStatusCode.OK).json({ id: property.id, deleted: true });
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "P2025") {
       return next(new NotFoundError("Property not found."));
     }
+
     logger.error(`Error deleting property: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }

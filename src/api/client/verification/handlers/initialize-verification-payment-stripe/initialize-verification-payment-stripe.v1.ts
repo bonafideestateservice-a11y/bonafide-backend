@@ -71,6 +71,7 @@ export const initializeVerificationPaymentStripe = async (
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
+
     if (!verificationRequestId) {
       return next(new BadRequestError("Verification request id is required."));
     }
@@ -79,12 +80,15 @@ export const initializeVerificationPaymentStripe = async (
       where: { id: verificationRequestId },
       select: { userId: true, status: true },
     });
+
     if (!request) {
       return next(new NotFoundError("Verification request not found."));
     }
+
     if (request.userId !== userId) {
       return next(new ForbiddenError("You cannot pay for this request."));
     }
+
     if (!payableStatuses.includes(request.status)) {
       return next(new ConflictError("This verification request is not available for payment."));
     }

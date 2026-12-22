@@ -17,10 +17,13 @@ export const updateAgentAssignmentNotes = async (
 ): Promise<void> => {
   try {
     const userId = (req as CustomRequest).user?.id;
+
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
+
     const body: unknown = req.body;
+
     if (
       typeof body !== "object" ||
       body === null ||
@@ -28,21 +31,21 @@ export const updateAgentAssignmentNotes = async (
     ) {
       return next(new BadRequestError("additionalNotes is required."));
     }
+
     const notesValue = (body as Record<string, unknown>).additionalNotes;
     const additionalNotes =
       typeof notesValue === "string" ? notesValue : JSON.stringify(notesValue);
+
     if (additionalNotes === undefined) {
       return next(new BadRequestError("additionalNotes must be a JSON value."));
     }
 
     const agent = await getVerificationAgentByUserId(userId);
+
     if (!agent) return next(new NotFoundError("Verification agent not found."));
 
-    const updated = await updateAssignmentNotesService(
-      agent.id,
-      req.params.id,
-      additionalNotes,
-    );
+    const updated = await updateAssignmentNotesService(agent.id, req.params.id, additionalNotes);
+
     if (!updated) return next(new NotFoundError("Assignment not found."));
 
     res.status(HttpStatusCode.OK).json({

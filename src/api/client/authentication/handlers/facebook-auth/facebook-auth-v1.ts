@@ -24,6 +24,7 @@ export const facebookSignIn = async (
 ): Promise<void> => {
   try {
     const accessToken = req.body?.accessToken;
+
     if (typeof accessToken !== "string" || !accessToken.trim()) {
       return next(new BadRequestError("accessToken is required."));
     }
@@ -54,6 +55,7 @@ export const facebookSignIn = async (
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password: _, ...user } = result.user;
+
     res.status(HttpStatusCode.OK).json({
       message: "Login successful.",
       token: generateToken({ id: user.id }),
@@ -62,6 +64,7 @@ export const facebookSignIn = async (
     });
   } catch (error) {
     if (error instanceof ApiError) return next(error);
+
     logger.error(`Error during Facebook sign-in: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }

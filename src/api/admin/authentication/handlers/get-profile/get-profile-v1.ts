@@ -11,9 +11,11 @@ export const getProfile = async (
 ): Promise<void> => {
   try {
     const userId = (req as CustomRequest).user?.id;
+
     if (!userId) return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
 
     const profile = await getAdminProfile(userId);
+
     if (!profile) return next(new NotFoundError("Profile not found."));
 
     // Admins who never saved their settings get email and push (see isNotificationChannelEnabled).

@@ -11,6 +11,7 @@ jest.mock("../../../../../utils/logger", () => ({
 }));
 
 const mockedSet = setPropertyRequestStatus as jest.Mock;
+
 (toAdminRequestResponse as jest.Mock).mockImplementation((request) => ({ id: request.id }));
 const call = (body: unknown) =>
   callHandler(updatePropertyRequestStatusHandler, { params: { id: "r1" }, body });
@@ -21,6 +22,7 @@ describe("updatePropertyRequestStatusHandler (unit)", () => {
   it("moves the request and saves the trimmed note", async () => {
     mockedSet.mockResolvedValue({ kind: "UPDATED", request: { id: "r1" } });
     const { res } = await call({ status: "CONSULTATION", note: "  Call booked  " });
+
     expect(mockedSet).toHaveBeenCalledWith("r1", "CONSULTATION", "Call booked");
     expect(res.json).toHaveBeenCalledWith({ id: "r1" });
   });

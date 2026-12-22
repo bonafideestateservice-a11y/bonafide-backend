@@ -16,6 +16,7 @@ function buildMockRes() {
     json: jest.fn(),
   } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { res, next };
 }
 

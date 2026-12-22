@@ -37,7 +37,9 @@ const createUser = async (role: "ADMIN" | "AGENT" | "CLIENT", label: string) => 
       role,
     },
   });
+
   userIds.push(user.id);
+
   return user;
 };
 
@@ -63,6 +65,7 @@ const createInspectedRequest = async () => {
       details: { propertyAddress: "Plot 7, Abuja" },
     },
   });
+
   requestIds.push(verificationRequest.id);
   const firstPeriod = await pay(verificationRequest.id, "2026-09-01T08:00:00Z");
   const assignment = await prismaClient.agentAssignment.create({
@@ -94,6 +97,7 @@ const createInspectedRequest = async () => {
     ),
   );
   const checklistItem = checklistItems[0];
+
   await prismaClient.document.create({
     data: {
       verificationRequestId: verificationRequest.id,
@@ -104,6 +108,7 @@ const createInspectedRequest = async () => {
       fileSizeBytes: 1000,
     },
   });
+
   return {
     verificationRequestId: verificationRequest.id,
     assignmentId: assignment.id,
@@ -126,9 +131,11 @@ const requestStatus = async (id: string) =>
 beforeAll(async () => {
   adminToken = generateToken({ id: (await createUser("ADMIN", "admin")).id });
   const client = await createUser("CLIENT", "client");
+
   clientId = client.id;
   clientToken = generateToken({ id: client.id });
   const agentUser = await createUser("AGENT", "agent");
+
   agentToken = generateToken({ id: agentUser.id });
   agentId = (
     await prismaClient.verificationAgent.create({
@@ -161,6 +168,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const where = { verificationRequestId: { in: requestIds } };
+
   await prismaClient.verificationChecklistItem.deleteMany({
     where: {
       OR: [{ report: { verificationRequestId: { in: requestIds } } }, { agentAssignment: where }],
@@ -187,6 +195,7 @@ describe("Recurring verification report workflow", () => {
 
     beforeAll(async () => {
       const created = await createInspectedRequest();
+
       verificationRequestId = created.verificationRequestId;
       assignmentId = created.assignmentId;
       firstPeriodId = created.firstPeriod.id;
@@ -203,6 +212,7 @@ describe("Recurring verification report workflow", () => {
         where: { id: reportId },
         include: { checklistItems: { select: { label: true, agentAssignmentId: true } } },
       });
+
       expect(report).toMatchObject({
         transactionId: firstPeriodId,
         submittedByAgentId: agentId,
@@ -236,6 +246,7 @@ describe("Recurring verification report workflow", () => {
       const byAssignment = await request(app)
         .get(`/api/v1/admin/verification/agent-assignments/${assignmentId}/report`)
         .set("Authorization", `Bearer ${agentToken}`);
+
       expect(byAssignment.status).toBe(404);
 
       const response = await request(app)
@@ -291,6 +302,7 @@ describe("Recurring verification report workflow", () => {
 
     it("lets the admin assign the next period once the renewal is paid", async () => {
       const renewal = await pay(verificationRequestId, "2026-10-01T08:00:00Z");
+
       await prismaClient.verificationRequest.update({
         where: { id: verificationRequestId },
         data: { status: VerificationStatus.SUBMITTED },
@@ -305,6 +317,7 @@ describe("Recurring verification report workflow", () => {
       const assignment = await prismaClient.agentAssignment.findUniqueOrThrow({
         where: { verificationRequestId },
       });
+
       expect(assignment.transactionId).toBe(renewal.id);
       expect(await requestStatus(verificationRequestId)).toBe(VerificationStatus.IN_PROGRESS);
 
@@ -312,6 +325,7 @@ describe("Recurring verification report workflow", () => {
       const detail = await request(app)
         .get(`/api/v1/admin/verification/agents/assignments/${assignment.id}`)
         .set("Authorization", `Bearer ${agentToken}`);
+
       expect(detail.status).toBe(200);
       expect(detail.body.payment).toEqual({
         status: "SUCCESS",
@@ -362,6 +376,7 @@ describe("Recurring verification report workflow", () => {
 
   it("returns the request to SUBMITTED when the next period was paid during the inspection", async () => {
     const { verificationRequestId, assignmentId } = await createInspectedRequest();
+
     await pay(verificationRequestId, "2026-10-01T08:00:00Z");
 
     const response = await submitReport(assignmentId);

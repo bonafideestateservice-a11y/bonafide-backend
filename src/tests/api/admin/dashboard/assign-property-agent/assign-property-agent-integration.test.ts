@@ -36,12 +36,14 @@ describe("POST /api/v1/admin/properties/:id/assign-agent", () => {
       agent: { id: second.id, name: second.name },
     });
     const row = await prismaClient.property.findUnique({ where: { id: property.id } });
+
     expect(row?.agentId).toBe(second.id);
 
     // It shows on the property's detail page.
     const detail = await request(app)
       .get(`/api/v1/admin/properties/${property.id}`)
       .set("Authorization", `Bearer ${adminToken}`);
+
     expect(detail.body.agent).toEqual({ id: second.id, name: second.name });
   });
 
@@ -61,11 +63,14 @@ describe("POST /api/v1/admin/properties/:id/assign-agent", () => {
     const agent = await fx.createAgent("full");
     const assigned = { agent: { connect: { id: agent.id } } };
     const mine = [];
+
     for (let i = 0; i < 5; i += 1) mine.push(await fx.createProperty(assigned));
+
     await fx.createProperty({ ...assigned, deletedAt: new Date() });
     const another = await fx.createProperty();
 
     const full = await assign(another.id, agent.id);
+
     expect(full.status).toBe(409);
     expect(full.body.message).toBe(
       "Agent is fully booked. Agents can only handle 5 properties at a time.",
@@ -82,6 +87,7 @@ describe("POST /api/v1/admin/properties/:id/assign-agent", () => {
   it("returns 403 for non-admins", async () => {
     const agent = await fx.createAgent("other");
     const property = await fx.createProperty();
+
     expect((await assign(property.id, agent.id, clientToken)).status).toBe(403);
   });
 });

@@ -1,4 +1,5 @@
 const uploadPrivateDocument = jest.fn();
+
 jest.mock("../../../../../libs/cloudinary/documents", () => ({
   uploadPrivateDocument,
   signedDocumentLinks: (file: { publicId: string }) => ({
@@ -57,6 +58,7 @@ describe("POST /api/v1/client/property-requests/:id/documents", () => {
     const saved = await prismaClient.propertyRequestDocument.findUniqueOrThrow({
       where: { id: response.body.id },
     });
+
     expect(saved).toMatchObject({ requestId: completed.id, resourceType: "image", format: "pdf" });
   });
 
@@ -66,11 +68,13 @@ describe("POST /api/v1/client/property-requests/:id/documents", () => {
       filename: "Proof of funds.pdf",
       contentType: "application/pdf",
     });
+
     expect(response.body.name).toBe("Proof of funds");
   });
 
   it("rejects a missing file, a wrong type, an oversized file and a long name", async () => {
     const purchase = await fx.createPurchase(client.id, "SUBMITTED");
+
     expect((await upload(purchase.id).field("name", "x")).body.message).toBe(
       "Attach the document in the file field.",
     );
@@ -78,17 +82,20 @@ describe("POST /api/v1/client/property-requests/:id/documents", () => {
       filename: "notes.txt",
       contentType: "text/plain",
     });
+
     expect(wrongType.status).toBe(400);
     expect(wrongType.body.message).toBe("Documents must be PDF, JPG or PNG.");
     const tooBig = await upload(purchase.id).attach("file", Buffer.alloc(10 * 1024 * 1024 + 1), {
       filename: "big.pdf",
       contentType: "application/pdf",
     });
+
     expect(tooBig.status).toBe(400);
     expect(tooBig.body.message).toBe("Documents must be at most 10 MB.");
     const longName = await upload(purchase.id)
       .field("name", "x".repeat(121))
       .attach("file", pdf, { filename: "a.pdf", contentType: "application/pdf" });
+
     expect(longName.status).toBe(400);
   });
 
@@ -99,6 +106,7 @@ describe("POST /api/v1/client/property-requests/:id/documents", () => {
       filename: "a.pdf",
       contentType: "application/pdf",
     });
+
     expect(response.status).toBe(404);
   });
 });

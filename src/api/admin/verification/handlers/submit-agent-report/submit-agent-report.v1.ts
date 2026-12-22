@@ -26,16 +26,20 @@ export const submitAgentReport = async (
   next: NextFunction,
 ): Promise<void> => {
   let uploadedPublicId: string | undefined;
+
   try {
     const userId = (req as CustomRequest).user?.id;
+
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
 
     const file = req.file;
+
     if (!file) {
       return next(new BadRequestError("A PDF report_document file is required."));
     }
+
     if (
       file.mimetype.toLowerCase() !== "application/pdf" ||
       !file.buffer.subarray(0, 5).equals(Buffer.from("%PDF-"))
@@ -44,6 +48,7 @@ export const submitAgentReport = async (
     }
 
     const agent = await getVerificationAgentByUserId(userId);
+
     if (!agent) return next(new NotFoundError("Verification agent not found."));
 
     const uploadResult = await cloudinary.uploader.upload(
@@ -53,6 +58,7 @@ export const submitAgentReport = async (
         resource_type: "raw",
       },
     );
+
     uploadedPublicId = uploadResult.public_id;
 
     const result = await submitAgentAssignmentReport(agent.id, req.params.id, {
@@ -73,28 +79,34 @@ export const submitAgentReport = async (
     }
 
     if (!result) return next(new NotFoundError("Assignment not found."));
+
     if (result.kind === "INCOMPLETE_REPORT_DATA") {
       res.status(HttpStatusCode.CONFLICT).json({
         error: result.kind,
         progressPercent: result.progressPercent,
         remainingFields: result.remainingFields,
       });
+
       return;
     }
+
     if (result.kind === "INCOMPLETE_CHECKLIST") {
       res.status(HttpStatusCode.CONFLICT).json({
         error: result.kind,
         progressPercent: result.progressPercent,
         remainingItems: result.remainingItems,
       });
+
       return;
     }
+
     if (result.kind === "INCOMPLETE_SITE_VISITS") {
       res.status(HttpStatusCode.CONFLICT).json({
         error: result.kind,
         progressPercent: result.progressPercent,
         remainingSiteVisits: result.remainingSiteVisits,
       });
+
       return;
     }
 
@@ -112,6 +124,7 @@ export const submitAgentReport = async (
         logger.error(`Error cleaning up uploaded report document ${cleanupError}`);
       }
     }
+
     logger.error(`Error submitting agent report: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }

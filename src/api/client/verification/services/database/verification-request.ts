@@ -140,9 +140,11 @@ export const getVerificationRequestDetailsForUser = async (
         recurringConsent: true,
       },
     });
+
     logger.info(
       `Verification request details lookup requestId=${id} userId=${userId} found=${!!verificationRequest}`,
     );
+
     return verificationRequest;
   } catch (error) {
     logger.error(`Error finding verification request details ${error}`);
@@ -172,9 +174,11 @@ export const getVerificationRequestsForUser = async (
         },
       },
     });
+
     logger.info(
       `Fetched verification requests for user userId=${userId} count=${verificationRequests.length}`,
     );
+
     return verificationRequests;
   } catch (error) {
     logger.error(`Error fetching verification requests for user ${error}`);
@@ -189,11 +193,13 @@ export const createVerificationRequest = async (
     const verificationRequest = await prismaClient.verificationRequest.create({
       data,
     });
+
     appEvents.emit(AppEventTypes.VERIFICATION_REQUEST_CREATED, {
       verificationRequestId: verificationRequest.id,
       userId: verificationRequest.userId,
     });
     logger.info(`Verification request created successfully requestId=${verificationRequest.id}`);
+
     return verificationRequest;
   } catch (error) {
     logger.error(`Error creating verification request ${error}`);
@@ -206,7 +212,9 @@ export const getAllVerificationRequests = async (): Promise<VerificationRequest[
     const verificationRequests = await prismaClient.verificationRequest.findMany({
       orderBy: { createdAt: "desc" },
     });
+
     logger.info(`Fetched all verification requests count=${verificationRequests.length}`);
+
     return verificationRequests;
   } catch (error) {
     logger.error(`Error fetching verification requests ${error}`);
@@ -221,9 +229,11 @@ export const findVerificationRequest = async (
     const verificationRequest = await prismaClient.verificationRequest.findUnique({
       where: unique,
     });
+
     logger.info(
       `Verification request lookup requestId=${unique.id} found=${!!verificationRequest}`,
     );
+
     return verificationRequest;
   } catch (error) {
     logger.error(`Error finding verification request ${error} requestId=${unique.id}`);
@@ -240,7 +250,9 @@ export const updateVerificationRequest = async (
       where,
       data,
     });
+
     logger.info(`Verification request updated successfully requestId=${updated.id}`);
+
     return updated;
   } catch (error) {
     logger.error(`Error updating verification request ${error}`);
@@ -253,7 +265,9 @@ export const deleteVerificationRequest = async (
 ): Promise<VerificationRequest> => {
   try {
     const deleted = await prismaClient.verificationRequest.delete({ where });
+
     logger.info(`Verification request deleted successfully requestId=${deleted.id}`);
+
     return deleted;
   } catch (error) {
     logger.error(`Error deleting verification request ${error}`);
@@ -434,9 +448,11 @@ export const getVerificationRequestTrackingForUser = async (
         },
       },
     });
+
     logger.info(
       `Verification request tracking lookup requestId=${id} userId=${userId} found=${!!tracking}`,
     );
+
     return tracking;
   } catch (error) {
     logger.error(`Error finding verification request tracking ${error}`);
@@ -578,6 +594,7 @@ export const getVerificationRequestReportSummaryForUser = async (
         },
       },
     });
+
     return summary;
   } catch (error) {
     logger.error(`Error getting verification request report summary ${error}`);
@@ -725,6 +742,7 @@ export const getVerificationRequestFullReportData = async (
         },
       },
     });
+
     return fullReport;
   } catch (error) {
     logger.error(`Error getting verification request full report ${error}`);
@@ -830,6 +848,7 @@ export const getVerificationRequestReportsForUser = async (
         },
       },
     });
+
     return verificationRequest?.reports ?? null;
   } catch (error) {
     logger.error(`Error getting verification request reports ${error}`);

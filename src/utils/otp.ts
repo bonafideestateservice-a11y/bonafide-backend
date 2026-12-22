@@ -7,8 +7,10 @@ import crypto from "crypto";
  */
 export const generateNumericOTP = (length: number = 6): string => {
   let otp = "";
+
   for (let i = 0; i < length; i++) {
     otp += crypto.randomInt(0, 10).toString();
   }
+
   return otp;
 };

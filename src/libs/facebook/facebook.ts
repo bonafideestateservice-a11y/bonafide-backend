@@ -37,6 +37,7 @@ export async function verifyFacebookAccessToken(accessToken: string): Promise<So
     const { data: debug } = await facebookGraph.get<DebugTokenResponse>("/debug_token", {
       params: { input_token: accessToken, access_token: `${appId}|${appSecret}` },
     });
+
     if (!debug.data.is_valid || debug.data.app_id !== appId || !debug.data.user_id) {
       throw new UnauthorizedError("Invalid Facebook access token.");
     }
@@ -48,12 +49,14 @@ export async function verifyFacebookAccessToken(accessToken: string): Promise<So
         appsecret_proof: crypto.createHmac("sha256", appSecret).update(accessToken).digest("hex"),
       },
     });
+
     if (user.id !== debug.data.user_id) {
       throw new UnauthorizedError("Invalid Facebook access token.");
     }
 
     const email = user.email?.toLowerCase().trim() || null;
     const picture = user.picture?.data;
+
     return {
       provider: "facebook",
       providerId: user.id,
@@ -69,7 +72,9 @@ export async function verifyFacebookAccessToken(accessToken: string): Promise<So
     };
   } catch (error) {
     if (error instanceof UnauthorizedError) throw error;
+
     if (isRejectedToken(error)) throw new UnauthorizedError("Invalid Facebook access token.");
+
     throw error;
   }
 }

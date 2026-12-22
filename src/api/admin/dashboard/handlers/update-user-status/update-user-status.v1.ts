@@ -17,11 +17,14 @@ export const updateUserStatusHandler = async (
   next: NextFunction,
 ): Promise<void> => {
   const status = req.body?.status;
+
   if (status !== UserStatus.ACTIVE && status !== UserStatus.SUSPENDED) {
     return next(new BadRequestError("status must be ACTIVE or SUSPENDED."));
   }
+
   try {
     const user = await findUserForStatusChange(req.params.id);
+
     if (!user || user.role === ROLE.ADMIN) return next(new NotFoundError("User not found."));
 
     // Suspending an agent also moves their open jobs, like "Suspend Agent".
@@ -31,6 +34,7 @@ export const updateUserStatusHandler = async (
           status === UserStatus.SUSPENDED ? AgentStatus.INACTIVE : AgentStatus.ACTIVE,
         )
       : await setUserStatus(user.id, status);
+
     res.status(HttpStatusCode.OK).json({
       id: user.id,
       status,

@@ -207,10 +207,13 @@ const readInitialUsdToNgnRate = (value: string | undefined) => {
       "INITIAL_USD_TO_NGN_RATE must be set to a positive decimal with at most 10 integer and 8 fractional digits",
     );
   }
+
   const rate = new Prisma.Decimal(value);
+
   if (!rate.isFinite() || !rate.greaterThan(0)) {
     throw new Error("INITIAL_USD_TO_NGN_RATE must be greater than zero");
   }
+
   return rate;
 };
 
@@ -351,6 +354,7 @@ async function seed() {
         `Ignoring INITIAL_USD_TO_NGN_RATE because an active pricing configuration already exists; admin-managed pricing remains unchanged version=${activePricingSettings.version}`,
       );
     }
+
     logger.info(
       `Existing active USD to NGN rate preserved version=${activePricingSettings?.version}`,
     );

@@ -32,10 +32,12 @@ describe("PATCH /api/v1/admin/property-requests/:id/status", () => {
       status: "CONSULTATION",
       note: "Call booked",
     });
+
     expect(consultation.status).toBe(200);
     expect(consultation.body).toMatchObject({ status: "CONSULTATION", payment: null });
 
     const inProgress = await setStatus(purchase.id, { status: "IN_PROGRESS" });
+
     expect(inProgress.body).toMatchObject({
       status: "IN_PROGRESS",
       payment: { status: "READY", amount: 85000000, currency: "NGN" },
@@ -52,6 +54,7 @@ describe("PATCH /api/v1/admin/property-requests/:id/status", () => {
     ]);
 
     const transfer = await setStatus(purchase.id, { status: "OWNERSHIP_TRANSFER" });
+
     expect(transfer.body).toMatchObject({
       status: "OWNERSHIP_TRANSFER",
       statusLabel: "Ownership transfer",
@@ -61,6 +64,7 @@ describe("PATCH /api/v1/admin/property-requests/:id/status", () => {
     );
 
     const completed = await setStatus(purchase.id, { status: "COMPLETED" });
+
     expect(completed.body.steps.every((s: { done: boolean }) => s.done)).toBe(true);
     // Finished requests can't change.
     expect((await setStatus(purchase.id, { status: "CANCELLED" })).status).toBe(409);
@@ -68,6 +72,7 @@ describe("PATCH /api/v1/admin/property-requests/:id/status", () => {
 
   it("only creates one payment, even if IN_PROGRESS is set twice", async () => {
     const purchase = await fx.createPurchase(clientId, "IN_PROGRESS");
+
     await setStatus(purchase.id, { status: "CONSULTATION" });
     await setStatus(purchase.id, { status: "IN_PROGRESS" });
     expect(await prismaClient.propertyPayment.count({ where: { requestId: purchase.id } })).toBe(1);
@@ -75,6 +80,7 @@ describe("PATCH /api/v1/admin/property-requests/:id/status", () => {
 
   it("doesn't let a consultation become IN_PROGRESS or OWNERSHIP_TRANSFER", async () => {
     const consultation = await fx.createPurchase(clientId, "SUBMITTED", "CONSULTATION");
+
     expect((await setStatus(consultation.id, { status: "IN_PROGRESS" })).status).toBe(400);
     expect((await setStatus(consultation.id, { status: "OWNERSHIP_TRANSFER" })).status).toBe(400);
   });
@@ -82,6 +88,7 @@ describe("PATCH /api/v1/admin/property-requests/:id/status", () => {
   it("sends the client an in-app notification for each status change", async () => {
     const purchase = await fx.createPurchase(clientId, "SUBMITTED");
     const emit = jest.spyOn(appEvents, "emit");
+
     await setStatus(purchase.id, { status: "CONSULTATION", note: "We'll call you on Monday." });
     await setStatus(purchase.id, { status: "OWNERSHIP_TRANSFER" }); // skipping ahead is allowed
 
@@ -114,6 +121,7 @@ describe("PATCH /api/v1/admin/property-requests/:id/status", () => {
       },
       orderBy: { createdAt: "asc" },
     });
+
     expect(notifications.map((n) => [n.title, n.body])).toEqual([
       ["Consultation", "We'll call you on Monday."],
       ["Ownership transfer", expect.stringMatching(/^Bonafide is handling the ownership transfer/)],
@@ -128,6 +136,7 @@ describe("PATCH /api/v1/admin/property-requests/:id/status", () => {
     const updates = await request(app)
       .get("/api/v1/client/notifications")
       .set("Authorization", `Bearer ${generateToken({ id: client.id })}`);
+
     expect(updates.body.data).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

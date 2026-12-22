@@ -65,12 +65,15 @@ const buildReqRes = (body: object, secret = SECRET) => {
     sendStatus: jest.fn().mockReturnThis(),
     json: jest.fn().mockReturnThis(),
   } as unknown as Response;
+
   return { req, res, next: jest.fn() as NextFunction };
 };
 
 const run = async (body: object, secret?: string) => {
   const { req, res, next } = buildReqRes(body, secret);
+
   await paystackWebhook(req, res, next);
+
   return res;
 };
 
@@ -235,6 +238,7 @@ describe("paystackWebhook (unit)", () => {
         consentAt: new Date("2026-10-01T00:00:00Z"),
         currentPeriodEnd: new Date("2026-11-01T00:00:00Z"),
       };
+
       prismaMock.monitoringSubscription.findUnique.mockResolvedValue(monitoringSubscription);
       prismaMock.transaction.upsert.mockImplementation(async ({ create }) => ({
         id: "renewal-1",
@@ -296,6 +300,7 @@ describe("paystackWebhook (unit)", () => {
         consentAt: null,
         currentPeriodEnd: new Date("2026-11-01T00:00:00Z"),
       };
+
       prismaMock.monitoringSubscription.findUnique.mockResolvedValue(monitoringSubscription);
       prismaMock.transaction.upsert.mockImplementation(async ({ create }) => ({
         id: "legacy-renewal",
@@ -346,6 +351,7 @@ describe("paystackWebhook (unit)", () => {
         reportsPerPeriod: 1,
         consentAt: new Date("2026-10-01T00:00:00Z"),
       };
+
       prismaMock.monitoringSubscription.findMany.mockResolvedValue([
         {
           ...monitoringTerms,
@@ -465,6 +471,7 @@ describe("paystackWebhook (unit)", () => {
 
     it("maps a ready recurring price to its paid monitoring transaction", async () => {
       const paidAt = new Date("2026-11-01T00:00:00Z");
+
       prismaMock.providerPriceVersion.findFirst.mockResolvedValue({
         id: "price-v1",
         monitoringPlanId: "monitor-monthly",

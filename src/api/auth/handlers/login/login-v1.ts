@@ -20,32 +20,41 @@ const INVALID_CREDENTIALS = "Invalid email or password.";
  */
 export const login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   const { email, password } = req.body ?? {};
+
   if (typeof email !== "string" || !email.trim()) {
     return next(new BadRequestError("Email is required."));
   }
+
   if (typeof password !== "string" || !password) {
     return next(new BadRequestError("Password is required."));
   }
 
   try {
     const user = await findUserByEmail(email.trim().toLowerCase());
+
     if (!user) {
       logger.warn("Login attempt with unknown email.");
+
       return next(new UnauthorizedError(INVALID_CREDENTIALS));
     }
+
     if (!user.password) {
       return next(
         new UnauthorizedError("This account uses social login. Please use Google or Facebook."),
       );
     }
+
     if (!(await verifyPassword(password, user.password))) {
       logger.warn(`Invalid password attempt userId=${user.id}`);
+
       return next(new UnauthorizedError(INVALID_CREDENTIALS));
     }
+
     if (user.status === "SUSPENDED") return next(new ForbiddenError(SUSPENDED_MESSAGE));
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password: _, ...userWithoutPassword } = user;
+
     logger.info(`User logged in userId=${user.id} role=${user.role}`);
     res.status(HttpStatusCode.OK).json({
       message: "Login successful.",

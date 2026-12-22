@@ -14,7 +14,9 @@ export const getAdminPropertyRequestHandler = async (
 ): Promise<void> => {
   try {
     const request = await findPropertyRequest({ id: req.params.id });
+
     if (!request) return next(new NotFoundError("Property request not found."));
+
     res.status(HttpStatusCode.OK).json(toAdminRequestResponse(request));
   } catch (error) {
     logger.error(`Error getting property request for admin: ${error}`);

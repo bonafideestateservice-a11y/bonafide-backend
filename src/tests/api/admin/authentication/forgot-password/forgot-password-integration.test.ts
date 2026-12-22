@@ -24,6 +24,7 @@ describe("POST /api/v1/admin/forgot-password (integration, real DB)", () => {
       password: hashed,
       fullName: "Forgot PW Test User",
     });
+
     testUserId = user.id;
   });
 

@@ -15,7 +15,9 @@ export const getPropertyRequestHandler = async (
 ): Promise<void> => {
   try {
     const request = await findPropertyRequest({ id: req.params.id, userId: userIdOf(req) });
+
     if (!request) return next(new NotFoundError("Purchase request not found."));
+
     res.status(HttpStatusCode.OK).json(toRequestResponse(request));
   } catch (error) {
     logger.error(`Error getting property request: ${error}`);

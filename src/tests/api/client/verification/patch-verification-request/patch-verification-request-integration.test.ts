@@ -28,6 +28,7 @@ describe("PATCH /api/v1/client/verification-requests/:id (integration, real DB)"
       email: testEmail,
       fullName: "Patch Verification Request Test User",
     });
+
     testUserId = user.id;
     authToken = generateToken({ id: user.id });
 
@@ -37,6 +38,7 @@ describe("PATCH /api/v1/client/verification-requests/:id (integration, real DB)"
         slug: `patch-verification-service-${testSuffix}`,
       },
     });
+
     serviceId = service.id;
 
     const verificationType = await createVerificationType({
@@ -45,11 +47,13 @@ describe("PATCH /api/v1/client/verification-requests/:id (integration, real DB)"
       slug: `patch-property-verification-${testSuffix}`,
       icon: "property",
     });
+
     verificationTypeId = verificationType.id;
 
     let businessType = await prismaClient.verificationType.findUnique({
       where: { slug: "business-verification" },
     });
+
     if (!businessType) {
       businessType = await createVerificationType({
         serviceId,
@@ -59,6 +63,7 @@ describe("PATCH /api/v1/client/verification-requests/:id (integration, real DB)"
       });
       createdBusinessType = true;
     }
+
     businessTypeId = businessType.id;
 
     const verificationRequest = await createVerificationRequest({
@@ -72,6 +77,7 @@ describe("PATCH /api/v1/client/verification-requests/:id (integration, real DB)"
       },
       additionalNote: "Initial note",
     });
+
     verificationRequestId = verificationRequest.id;
 
     const businessRequest = await createVerificationRequest({
@@ -84,6 +90,7 @@ describe("PATCH /api/v1/client/verification-requests/:id (integration, real DB)"
         businessAddress: "Old Address",
       },
     });
+
     businessRequestId = businessRequest.id;
   });
 
@@ -93,19 +100,23 @@ describe("PATCH /api/v1/client/verification-requests/:id (integration, real DB)"
         where: { id: verificationRequestId },
       });
     }
+
     if (businessRequestId) {
       await prismaClient.verificationRequest.delete({
         where: { id: businessRequestId },
       });
     }
+
     await prismaClient.verificationType.delete({
       where: { id: verificationTypeId },
     });
+
     if (createdBusinessType) {
       await prismaClient.verificationType.delete({
         where: { id: businessTypeId },
       });
     }
+
     await prismaClient.service.delete({ where: { id: serviceId } });
     await deleteClient({ id: testUserId });
     await prismaClient.$disconnect();
@@ -159,6 +170,7 @@ describe("PATCH /api/v1/client/verification-requests/:id (integration, real DB)"
     const storedRequest = await prismaClient.verificationRequest.findUnique({
       where: { id: verificationRequestId },
     });
+
     expect(storedRequest).toEqual(
       expect.objectContaining({
         details: {

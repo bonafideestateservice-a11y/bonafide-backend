@@ -14,6 +14,7 @@ function buildMockReqRes(query: Record<string, unknown>) {
   const req = { query } as unknown as Request;
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -49,6 +50,7 @@ describe("getAllProperties handler (unit)", () => {
       meta: { page: 1, limit: 12, totalItems: 1, totalPages: 1 },
       counts: { all: 1, published: 1, unpublished: 0 },
     };
+
     mockedGetAllProperties.mockResolvedValue(result);
     const { req, res, next } = buildMockReqRes({
       status: "published",

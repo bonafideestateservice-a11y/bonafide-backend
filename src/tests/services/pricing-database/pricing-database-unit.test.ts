@@ -158,6 +158,7 @@ describe("pricing database services", () => {
       verificationRequestId: "request-1",
       status: PremiumQuoteStatus.REQUESTED,
     };
+
     transaction.verificationRequest.findFirst.mockResolvedValue({
       id: "request-1",
       monitoringPlanId: null,
@@ -401,6 +402,7 @@ describe("pricing database services", () => {
       totalUsdCents: 6000,
       pricingSnapshot: snapshot,
     };
+
     transaction.transaction.findFirst.mockResolvedValue({
       id: "transaction-1",
       status: PaymentStatus.PENDING,
@@ -439,6 +441,7 @@ describe("pricing database services", () => {
       periodEnd,
       requiredSiteVisits: 2,
     };
+
     prisma.transaction.findUnique.mockResolvedValue({
       id: "initial-transaction",
       verificationRequestId: "request-1",
@@ -523,6 +526,7 @@ describe("pricing database services", () => {
     const tiers = [{ id: "tier-standard" }];
     const plans = [{ id: "plan-weekly" }];
     const settings = { id: "fx-v3", version: 3 };
+
     prisma.verificationTier.findMany.mockResolvedValue(tiers);
     prisma.monitoringPlan.findMany.mockResolvedValue(plans);
     prisma.pricingSettings.findFirst.mockResolvedValue(settings);
@@ -576,6 +580,7 @@ describe("pricing database services", () => {
       verificationRequestId: "request-1",
     };
     const acceptedQuote = { ...quote, status: PremiumQuoteStatus.ACCEPTED, acceptedAt: now };
+
     transaction.premiumQuote.findFirst.mockResolvedValue(quote);
     transaction.premiumQuote.updateMany.mockResolvedValue({ count: 1 });
     transaction.verificationRequest.updateMany.mockResolvedValue({ count: 1 });
@@ -607,6 +612,7 @@ describe("pricing database services", () => {
   it("uses the saved monitoring terms to create an idempotent visit set", async () => {
     const periodStart = new Date("2026-11-01T00:00:00.000Z");
     const periodEnd = new Date("2026-12-01T00:00:00.000Z");
+
     transaction.monitoringSubscription.findUnique.mockResolvedValue({
       id: "subscription-1",
       verificationRequestId: "request-1",

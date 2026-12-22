@@ -20,6 +20,7 @@ app.use(
       if (!origin || config.corsOrigins.includes(origin)) {
         return callback(null, true);
       }
+
       return callback(new Error("Not allowed by CORS"));
     },
   }),
@@ -46,6 +47,7 @@ app.use(express.urlencoded({ extended: true }));
 app.get("/", (_req, res) => res.redirect("/docs"));
 
 import { swaggerUi, swaggerSpec } from "./utils/swagger";
+
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.use("/api", routes);

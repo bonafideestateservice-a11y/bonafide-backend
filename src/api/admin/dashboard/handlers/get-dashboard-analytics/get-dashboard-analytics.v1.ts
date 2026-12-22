@@ -13,9 +13,11 @@ export const getDashboardAnalyticsHandler = async (
   next: NextFunction,
 ): Promise<void> => {
   const range = (req.query.range ?? "this_week") as AnalyticsRange;
+
   if (!analyticsRanges.includes(range)) {
     return next(new BadRequestError(`range must be one of: ${analyticsRanges.join(", ")}.`));
   }
+
   try {
     res.status(HttpStatusCode.OK).json(await getDashboardAnalytics(range));
   } catch (error) {

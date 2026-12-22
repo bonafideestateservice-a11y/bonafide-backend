@@ -16,6 +16,7 @@ jest.mock("../../../../../utils/logger", () => ({
 const mockedPayable = getPayablePayment as jest.Mock;
 const mockedStart = startPropertyPaymentCheckout as jest.Mock;
 const mockedCheckout = createPaystackCheckout as jest.Mock;
+
 (toPaymentResponse as jest.Mock).mockImplementation((payment) => ({ ...payment }));
 const payment = { id: "pay1", amountInKobo: BigInt(8500000000), currency: "NGN", status: "READY" };
 const call = (body: unknown) =>
@@ -68,6 +69,7 @@ describe("payPropertyPaystackHandler (unit)", () => {
       method: "CARD",
       checkoutUrl: "https://open",
     };
+
     mockedPayable.mockResolvedValue({
       kind: "PAYABLE",
       payment: open,
@@ -89,6 +91,7 @@ describe("payPropertyPaystackHandler (unit)", () => {
       method: "CARD",
       checkoutUrl: "https://open",
     };
+
     mockedPayable.mockResolvedValue({
       kind: "PAYABLE",
       payment: open,

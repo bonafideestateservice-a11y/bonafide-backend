@@ -13,12 +13,17 @@ export const getAgentsStats = async (
 ): Promise<void> => {
   try {
     const userId = (req as CustomRequest).user?.id;
+
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
+
     const agent = await getVerificationAgentByUserId(userId);
+
     if (!agent) return next(new NotFoundError("Verification agent not found."));
+
     const stats = await getAgentStatsById(agent.id);
+
     res.status(HttpStatusCode.OK).json(stats);
   } catch (error) {
     logger.error(`Error getting agent stats: ${error}`);

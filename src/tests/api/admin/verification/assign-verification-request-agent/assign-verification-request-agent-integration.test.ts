@@ -24,7 +24,9 @@ const createUser = async (role: "ADMIN" | "AGENT" | "CLIENT", label: string) => 
       role,
     },
   });
+
   userIds.push(user.id);
+
   return user;
 };
 
@@ -33,7 +35,9 @@ const createAgent = async (label: string, status: "ACTIVE" | "INACTIVE") => {
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: user.id, name: `Assign Agent ${label}`, status },
   });
+
   agentIds.push(agent.id);
+
   return { user, agent };
 };
 
@@ -46,7 +50,9 @@ const createRequest = async (status: VerificationStatus, { paid = true } = {}) =
       details: { propertyAddress: "Lagos" },
     },
   });
+
   requestIds.push(verificationRequest.id);
+
   if (paid) {
     await prismaClient.transaction.create({
       data: {
@@ -58,6 +64,7 @@ const createRequest = async (status: VerificationStatus, { paid = true } = {}) =
       },
     });
   }
+
   return verificationRequest.id;
 };
 
@@ -76,26 +83,32 @@ const assign = (verificationRequestId: string, body: unknown, token = adminToken
 
 beforeAll(async () => {
   const admin = await createUser("ADMIN", "admin");
+
   adminToken = generateToken({ id: admin.id });
 
   const client = await createUser("CLIENT", "client");
+
   clientId = client.id;
 
   const active = await createAgent("active", "ACTIVE");
+
   activeAgentId = active.agent.id;
   agentToken = generateToken({ id: active.user.id });
 
   const inactive = await createAgent("inactive", "INACTIVE");
+
   inactiveAgentId = inactive.agent.id;
 
   const service = await prismaClient.service.create({
     data: { name: `Assign Agent Service ${suffix}`, slug: `assign-agent-service-${suffix}` },
   });
+
   serviceId = service.id;
 
   const verificationType = await prismaClient.verificationType.create({
     data: { serviceId, name: "Property Verification", slug: `assign-agent-type-${suffix}` },
   });
+
   verificationTypeId = verificationType.id;
 });
 
@@ -192,6 +205,7 @@ describe("POST /api/v1/admin/verification-requests/:id/assign-agent", () => {
       where: { id: verificationRequestId },
       include: { agentAssignment: true },
     });
+
     expect(verificationRequest?.status).toBe(VerificationStatus.IN_PROGRESS);
     expect(verificationRequest?.agentAssignment?.agentId).toBe(activeAgentId);
     // The assignment covers the paid period.
@@ -218,6 +232,7 @@ describe("POST /api/v1/admin/verification-requests/:id/assign-agent", () => {
 
   it("returns 409 when the agent already has 5 open jobs", async () => {
     const booked = (await createAgent("booked", "ACTIVE")).agent.id;
+
     for (let i = 0; i < 5; i += 1) {
       await prismaClient.agentAssignment.create({
         data: {
@@ -226,6 +241,7 @@ describe("POST /api/v1/admin/verification-requests/:id/assign-agent", () => {
         },
       });
     }
+
     const verificationRequestId = await createRequest(VerificationStatus.SUBMITTED);
 
     const response = await assign(verificationRequestId, { agentId: booked });
@@ -238,6 +254,7 @@ describe("POST /api/v1/admin/verification-requests/:id/assign-agent", () => {
 
   it("returns 409 when the request already has an agent", async () => {
     const verificationRequestId = await createRequest(VerificationStatus.SUBMITTED);
+
     await assign(verificationRequestId, { agentId: activeAgentId });
 
     const response = await assign(verificationRequestId, { agentId: activeAgentId });

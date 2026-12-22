@@ -70,6 +70,7 @@ const requestMergeInfo = (
   recipient: DeliveryRecipient,
 ): VerificationRequestMergeInfo => {
   const details = detailsOf(context.details);
+
   return {
     firstName: recipient.fullName,
     verificationRequestId: context.id,
@@ -101,11 +102,13 @@ const requestRecord = (
 
 const loadContext = async (eventType: AppEventTypes, verificationRequestId: string) => {
   const context = await getVerificationRequestNotificationContext(verificationRequestId);
+
   if (!context) {
     logger.warn(`[notifications] ${eventType} skipped: verification request not found`, {
       verificationRequestId,
     });
   }
+
   return context;
 };
 
@@ -203,6 +206,7 @@ const handleVerificationRequestCreated: EventHandler<
     AppEventTypes.VERIFICATION_REQUEST_CREATED,
     payload.verificationRequestId,
   );
+
   if (!context) return [];
 
   const admins = await getAdminNotificationRecipients([context.user.id]);
@@ -248,6 +252,7 @@ const handleVerificationRequestCreated: EventHandler<
 
 const handleReportUploaded: EventHandler<AppEventTypes.REPORT_UPLOADED> = async (payload) => {
   const context = await loadContext(AppEventTypes.REPORT_UPLOADED, payload.verificationRequestId);
+
   if (!context) return [];
 
   const admins = await getAdminNotificationRecipients([context.user.id]);
@@ -304,6 +309,7 @@ const handleReportUploaded: EventHandler<AppEventTypes.REPORT_UPLOADED> = async 
 
 const handleAgentAssigned: EventHandler<AppEventTypes.AGENT_ASSIGNED> = async (payload) => {
   const context = await loadContext(AppEventTypes.AGENT_ASSIGNED, payload.verificationRequestId);
+
   if (!context) return [];
 
   const agent = context.agentAssignment?.agent;
@@ -359,6 +365,7 @@ const handleInspectionStarted: EventHandler<AppEventTypes.INSPECTION_STARTED> = 
     AppEventTypes.INSPECTION_STARTED,
     payload.verificationRequestId,
   );
+
   if (!context) return [];
 
   const admins = await getAdminNotificationRecipients([context.user.id]);
@@ -408,6 +415,7 @@ const handleInspectionStarted: EventHandler<AppEventTypes.INSPECTION_STARTED> = 
 
 const handlePaymentFailed: EventHandler<AppEventTypes.PAYMENT_FAILED> = async (payload) => {
   const context = await loadContext(AppEventTypes.PAYMENT_FAILED, payload.verificationRequestId);
+
   if (!context) return [];
 
   const failed = context.transactions.find((transaction) => transaction.status === "FAILED");
@@ -441,6 +449,7 @@ const handleSubscriptionEnded: EventHandler<AppEventTypes.SUBSCRIPTION_ENDED> = 
     AppEventTypes.SUBSCRIPTION_ENDED,
     payload.verificationRequestId,
   );
+
   if (!context) return [];
 
   const planName = context.verificationPlan?.name ?? "";
@@ -462,11 +471,15 @@ const handlePremiumQuoteIssued: EventHandler<AppEventTypes.PREMIUM_QUOTE_ISSUED>
   payload,
 ) => {
   const quote = await getPremiumQuoteNotificationContext(payload.quoteId);
+
   if (!quote || quote.status !== "ISSUED") return [];
+
   if (quote.quoteUsdCents === null || quote.quoteNgnKobo === null || !quote.expiresAt) {
     throw new Error(`Issued Premium quote has incomplete pricing quoteId=${quote.id}`);
   }
+
   const recipient = quote.verificationRequest.user;
+
   return [
     {
       channel: "email",
@@ -492,11 +505,15 @@ const handlePremiumQuoteAccepted: EventHandler<AppEventTypes.PREMIUM_QUOTE_ACCEP
   payload,
 ) => {
   const quote = await getPremiumQuoteNotificationContext(payload.quoteId);
+
   if (!quote || quote.status !== "ACCEPTED") return [];
+
   if (!payload.checkoutUrl) {
     throw new Error(`Accepted Premium quote has no checkout URL quoteId=${quote.id}`);
   }
+
   const recipient = quote.verificationRequest.user;
+
   return [
     {
       channel: "email",
@@ -547,6 +564,7 @@ const handlePropertyRequestCreated: EventHandler<AppEventTypes.PROPERTY_REQUEST_
   payload,
 ) => {
   const context = await getPropertyRequestNotificationContext(payload.propertyRequestId);
+
   if (!context) return [];
 
   const admins = await getAdminNotificationRecipients([context.user.id]);
@@ -598,9 +616,11 @@ const handlePropertyRequestUpdated: EventHandler<AppEventTypes.PROPERTY_REQUEST_
   payload,
 ) => {
   const context = await getPropertyRequestNotificationContext(payload.propertyRequestId);
+
   if (!context) return [];
 
   const statusLabel = STATUS_LABELS[payload.status as keyof typeof STATUS_LABELS] ?? payload.status;
+
   return emailOnly(
     context.user,
     propertyRecord(
@@ -625,8 +645,11 @@ const METHOD_LABELS: Record<string, string> = { CARD: "Card", BANK_TRANSFER: "Ba
 
 const loadPropertyPayment = async (propertyPaymentId: string) => {
   const payment = await getPropertyPaymentNotificationContext(propertyPaymentId);
+
   if (!payment) return null;
+
   const { request } = payment;
+
   return {
     payment,
     request,
@@ -646,7 +669,9 @@ const handlePropertyPaymentReceived: EventHandler<AppEventTypes.PROPERTY_PAYMENT
   payload,
 ) => {
   const loaded = await loadPropertyPayment(payload.propertyPaymentId);
+
   if (!loaded) return [];
+
   const { payment, request, merge } = loaded;
 
   const admins = await getAdminNotificationRecipients([request.user.id]);
@@ -694,7 +719,9 @@ const handlePropertyPaymentFailed: EventHandler<AppEventTypes.PROPERTY_PAYMENT_F
   payload,
 ) => {
   const loaded = await loadPropertyPayment(payload.propertyPaymentId);
+
   if (!loaded) return [];
+
   const { request, merge } = loaded;
 
   return emailOnly(

@@ -11,17 +11,21 @@ export async function verifyGoogleIdToken(idToken: string): Promise<SocialProfil
   const audience = getGoogleClientIds();
 
   let payload;
+
   try {
     const ticket = await getGoogleClient().verifyIdToken({ idToken, audience });
+
     payload = ticket.getPayload();
   } catch {
     throw new UnauthorizedError("Invalid Google ID token.");
   }
+
   if (!payload?.sub) {
     throw new UnauthorizedError("Invalid Google ID token.");
   }
 
   const email = payload.email?.toLowerCase().trim() || null;
+
   return {
     provider: "google",
     providerId: payload.sub,

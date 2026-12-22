@@ -40,6 +40,7 @@ describe("POST /api/v1/admin/login (integration, real DB)", () => {
       password: hashed,
       fullName: "Integration Test User",
     });
+
     testUserId = user.id;
   });
 

@@ -14,7 +14,9 @@ const run = async (query: Record<string, string | undefined> = {}) => {
   const req = { query } as unknown as Request;
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   await getAllActivities(req, res, next);
+
   return { res, next };
 };
 
@@ -23,6 +25,7 @@ describe("getAllActivities handler (unit)", () => {
 
   it("returns a page of activity", async () => {
     const page = { data: [{ id: "a1", type: "AGENT_ASSIGNED", subjectName: "Ada" }], meta: {} };
+
     mockedGetActivities.mockResolvedValue(page);
 
     const { res } = await run({ page: "2", limit: "5" });

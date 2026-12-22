@@ -57,6 +57,7 @@ describe("updateUserStatusHandler (unit)", () => {
 
   it.each([[{}], [{ status: "INACTIVE" }]])("returns 400 for body %j", async (body) => {
     const { next } = await call(body);
+
     expect(errorStatus(next)).toBe(400);
     expect(mockedFind).not.toHaveBeenCalled();
   });

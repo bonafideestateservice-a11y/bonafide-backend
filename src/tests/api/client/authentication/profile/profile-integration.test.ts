@@ -22,6 +22,7 @@ describe("Client profile endpoints (integration, real DB)", () => {
       password: await bcrypt.hash(password, 10),
       fullName: "Client Profile User",
     });
+
     userId = user.id;
     token = generateToken({ id: user.id });
   });
@@ -35,6 +36,7 @@ describe("Client profile endpoints (integration, real DB)", () => {
     const response = await request(app)
       .get("/api/v1/client/profile")
       .set("Authorization", `Bearer ${token}`);
+
     expect(response.status).toBe(200);
     expect(response.body).toEqual(
       expect.objectContaining({
@@ -60,6 +62,7 @@ describe("Client profile endpoints (integration, real DB)", () => {
         location: "Lagos",
         countryCode: " ng ",
       });
+
     expect(response.status).toBe(200);
     expect(response.body).toEqual(
       expect.objectContaining({
@@ -96,6 +99,7 @@ describe("Client profile endpoints (integration, real DB)", () => {
       .patch("/api/v1/client/profile/email")
       .set("Authorization", `Bearer ${token}`)
       .send({ newEmail: updatedEmail, password });
+
     expect(response.status).toBe(200);
     expect(response.body.email).toBe(updatedEmail);
     await expect(prismaClient.user.findUnique({ where: { id: userId } })).resolves.toEqual(

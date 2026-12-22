@@ -32,11 +32,13 @@ export const patchVerificationRequestPlan = async (
     }
 
     const verificationRequestId = req.params.id;
+
     if (!verificationRequestId?.trim()) {
       return next(new BadRequestError("Verification request id is required."));
     }
 
     const body = req.body as PatchVerificationRequestPlanBody;
+
     if (typeof body?.verificationPlanId !== "string" || !body.verificationPlanId.trim()) {
       return next(new BadRequestError("Verification plan is required."));
     }

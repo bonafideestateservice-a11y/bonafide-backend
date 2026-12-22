@@ -26,6 +26,7 @@ describe("PATCH /api/v1/admin/properties/:id/publish", () => {
 
     for (const isPublished of [true, true, false]) {
       const response = await publish(property.id, { isPublished });
+
       expect(response.status).toBe(200);
       expect(response.body.isPublished).toBe(isPublished);
     }
@@ -33,11 +34,13 @@ describe("PATCH /api/v1/admin/properties/:id/publish", () => {
 
   it("returns 400 without isPublished", async () => {
     const property = await fx.createProperty();
+
     expect((await publish(property.id, {})).status).toBe(400);
   });
 
   it("returns 404 for deleted and unknown properties", async () => {
     const deleted = await fx.createProperty({ deletedAt: new Date() });
+
     expect((await publish(deleted.id, { isPublished: true })).status).toBe(404);
     expect((await publish("missing", { isPublished: true })).status).toBe(404);
   });

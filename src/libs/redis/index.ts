@@ -11,6 +11,7 @@ export function isRedisConfigured(): boolean {
  */
 export function createRedisConnection(options: RedisOptions = {}): Redis {
   const url = process.env.REDIS_URL;
+
   if (!url) {
     throw new Error("REDIS_URL is required for Redis operations");
   }

@@ -16,7 +16,9 @@ const EMAIL_TAKEN = "A user with this email already exists.";
 /** Trimmed string, null when blank or missing, undefined when not a string. */
 const optionalText = (value: unknown) => {
   if (value === undefined || value === null) return null;
+
   if (typeof value !== "string") return undefined;
+
   return value.trim() || null;
 };
 
@@ -33,17 +35,21 @@ export const createAgentHandler = async (
   if (typeof fullName !== "string" || !fullName.trim()) {
     return next(new BadRequestError("Full name is required."));
   }
+
   if (typeof email !== "string" || !EMAIL_PATTERN.test(email.trim())) {
     return next(new BadRequestError("A valid email is required."));
   }
+
   if (typeof password !== "string" || password.length < 8) {
     return next(new BadRequestError("Password must be at least 8 characters."));
   }
+
   if (phone === undefined || region === undefined) {
     return next(new BadRequestError("phone and region must be strings."));
   }
 
   const normalizedEmail = email.trim().toLowerCase();
+
   try {
     if (await findUserByEmail(normalizedEmail)) return next(new ConflictError(EMAIL_TAKEN));
 
@@ -54,6 +60,7 @@ export const createAgentHandler = async (
       phone,
       region,
     });
+
     logger.info(`Agent created: agentId=${agent.id} userId=${agent.userId}`);
     res.status(HttpStatusCode.CREATED).json(agent);
   } catch (error) {
@@ -61,6 +68,7 @@ export const createAgentHandler = async (
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return next(new ConflictError(EMAIL_TAKEN));
     }
+
     logger.error(`Error creating agent: ${error}`);
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }

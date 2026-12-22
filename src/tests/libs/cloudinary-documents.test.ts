@@ -1,6 +1,8 @@
 const upload = jest.fn();
+
 jest.mock("cloudinary", () => {
   const actual = jest.requireActual("cloudinary");
+
   return {
     v2: { ...actual.v2, config: actual.v2.config, uploader: { upload }, utils: actual.v2.utils },
   };
@@ -48,9 +50,11 @@ describe("private Cloudinary documents", () => {
       expect(url).toContain("type=private");
       expect(url).toMatch(/signature=\w+/);
     }
+
     expect(links.viewUrl).toContain("attachment=false");
     expect(links.downloadUrl).toContain("attachment=true");
     const expiresAt = Number(new URL(links.viewUrl).searchParams.get("expires_at"));
+
     expect(expiresAt - before).toBeGreaterThanOrEqual(15 * 60);
     expect(expiresAt - before).toBeLessThanOrEqual(15 * 60 + 2);
   });

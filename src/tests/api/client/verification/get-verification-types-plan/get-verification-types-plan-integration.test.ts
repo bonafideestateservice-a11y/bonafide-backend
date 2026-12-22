@@ -38,6 +38,7 @@ describe("GET /api/v1/client/verification-types/:slug/plans (integration, real D
       description: "Verify property plans.",
       icon: "property",
     });
+
     verificationTypeId = verificationType.id;
 
     await createVerificationPlan({

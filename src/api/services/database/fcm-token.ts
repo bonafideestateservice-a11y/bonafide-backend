@@ -28,6 +28,7 @@ export const createFcmToken = async (data: CreateFcmTokenData): Promise<FCMToken
     });
 
     logger.info(`FCM token created successfully id=${tokenRecord.id} userId=${tokenRecord.userId}`);
+
     return tokenRecord;
   } catch (error) {
     logger.error(`Error creating FCM token ${error}`);
@@ -42,6 +43,7 @@ export const getAllFcmTokens = async (): Promise<FCMToken[]> => {
     });
 
     logger.info(`Fetched all FCM tokens count=${tokens.length}`);
+
     return tokens;
   } catch (error) {
     logger.error(`Error fetching all FCM tokens ${error}`);
@@ -60,6 +62,7 @@ export const getActiveFcmTokensForUser = async (userId: string): Promise<FCMToke
     });
 
     logger.info(`Fetched active FCM tokens userId=${userId} count=${tokens.length}`);
+
     return tokens;
   } catch (error) {
     logger.error(`Error fetching active FCM tokens for user ${userId} ${error}`);
@@ -72,7 +75,9 @@ export const findFcmToken = async (
 ): Promise<FCMToken | null> => {
   try {
     const tokenRecord = await prismaClient.fCMToken.findUnique({ where });
+
     logger.info(`FCM token lookup found=${!!tokenRecord}`);
+
     return tokenRecord;
   } catch (error) {
     logger.error(`Error finding FCM token ${error}`);
@@ -87,6 +92,7 @@ export const findFcmTokenByValue = async (token: string): Promise<FCMToken | nul
     });
 
     logger.info(`FCM token lookup by value found=${!!tokenRecord}`);
+
     return tokenRecord;
   } catch (error) {
     logger.error(`Error finding FCM token by value ${error}`);
@@ -110,6 +116,7 @@ export const updateFcmToken = async (
     });
 
     logger.info(`FCM token updated successfully id=${tokenRecord.id}`);
+
     return tokenRecord;
   } catch (error) {
     logger.error(`Error updating FCM token ${error}`);
@@ -128,6 +135,7 @@ export const deactivateFcmToken = async (token: string): Promise<FCMToken> => {
     });
 
     logger.info(`FCM token deactivated token=${token}`);
+
     return tokenRecord;
   } catch (error) {
     logger.error(`Error deactivating FCM token ${token} ${error}`);
@@ -138,7 +146,9 @@ export const deactivateFcmToken = async (token: string): Promise<FCMToken> => {
 export const deleteFcmToken = async (where: Prisma.FCMTokenWhereUniqueInput): Promise<FCMToken> => {
   try {
     const deletedToken = await prismaClient.fCMToken.delete({ where });
+
     logger.info(`FCM token deleted successfully id=${deletedToken.id}`);
+
     return deletedToken;
   } catch (error) {
     logger.error(`Error deleting FCM token ${error}`);
@@ -157,7 +167,9 @@ export const saveFcmTokenForUser = async (userId: string, token: string): Promis
       create: { userId, token },
       update: { userId, isActive: true, lastSeenAt: new Date() },
     });
+
     logger.info(`FCM token saved id=${tokenRecord.id} userId=${userId}`);
+
     return tokenRecord;
   } catch (error) {
     logger.error(`Error saving FCM token for user ${userId} ${error}`);
@@ -172,7 +184,9 @@ export const deactivateFcmTokenForUser = async (userId: string, token: string): 
       where: { userId, token, isActive: true },
       data: { isActive: false, lastSeenAt: new Date() },
     });
+
     logger.info(`FCM tokens deactivated userId=${userId} count=${count}`);
+
     return count;
   } catch (error) {
     logger.error(`Error deactivating FCM token for user ${userId} ${error}`);

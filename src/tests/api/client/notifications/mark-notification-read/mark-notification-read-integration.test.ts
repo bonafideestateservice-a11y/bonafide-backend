@@ -27,6 +27,7 @@ describe("PATCH /api/v1/client/notifications/:id/read", () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ id: notification.id, read: true });
     const row = await prismaClient.notification.findUnique({ where: { id: notification.id } });
+
     expect(row?.read).toBe(true);
   });
 
@@ -41,6 +42,7 @@ describe("PATCH /api/v1/client/notifications/:id/read", () => {
     ).toBe(404);
     expect((await request(app).patch(url)).status).toBe(401);
     const row = await prismaClient.notification.findUnique({ where: { id: notification.id } });
+
     expect(row?.read).toBe(false);
   });
 });

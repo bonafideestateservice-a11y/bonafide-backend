@@ -31,6 +31,7 @@ describe("verifyOtp (admin, unit)", () => {
 
   it.each([[{}], [{ otp: "" }]])("returns 400 when the OTP is missing (%j)", async (body) => {
     const { next } = await call(body);
+
     expect(errorStatus(next)).toBe(400);
     expect(next.mock.calls[0][0].message).toBe("OTP is required.");
     expect(mockedFind).not.toHaveBeenCalled();
@@ -39,6 +40,7 @@ describe("verifyOtp (admin, unit)", () => {
   it("returns 400 for an unknown, expired or used OTP", async () => {
     mockedFind.mockResolvedValue(null);
     const { next } = await call({ otp: "000000" });
+
     expect(errorStatus(next)).toBe(400);
     expect(next.mock.calls[0][0].message).toBe("OTP is invalid or has expired.");
   });

@@ -5,6 +5,7 @@ import { withRequestContext } from "../../utils/request-context";
 describe("logger request tagging", () => {
   let warn: jest.SpyInstance;
   let log: jest.SpyInstance;
+
   beforeEach(() => {
     warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
     log = jest.spyOn(console, "log").mockImplementation(() => undefined);

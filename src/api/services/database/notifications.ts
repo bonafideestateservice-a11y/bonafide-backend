@@ -55,6 +55,7 @@ export const updateNotificationSettings = async (
       where: { id: userId },
       select: { id: true },
     });
+
     if (!user) return null;
 
     const settings = await prismaClient.notificationSettings.upsert({
@@ -64,6 +65,7 @@ export const updateNotificationSettings = async (
     });
 
     logger.info(`Notification settings updated userId=${userId}`);
+
     return settings;
   } catch (error) {
     logger.error(`Error updating notification settings userId=${userId} ${error}`);
@@ -82,6 +84,7 @@ export const isNotificationChannelEnabled = async (
       where: { userId },
       select: { email: true, push: true },
     });
+
     // Users who never saved their settings get email and push.
     return settings?.[channel] ?? true;
   } catch (error) {
@@ -245,6 +248,7 @@ export const createNotification = async (data: CreateNotificationData): Promise<
     logger.info(
       `Notification created successfully notificationId=${notification.id} userId=${notification.userId} type=${notification.type}`,
     );
+
     return notification;
   } catch (error) {
     logger.error(`Error creating notification ${error}`);
@@ -259,6 +263,7 @@ export const getAllNotifications = async (): Promise<Notification[]> => {
     });
 
     logger.info(`Fetched all notifications count=${notifications.length}`);
+
     return notifications;
   } catch (error) {
     logger.error(`Error fetching notifications ${error}`);
@@ -274,6 +279,7 @@ export const getNotificationsByUser = async (userId: string): Promise<Notificati
     });
 
     logger.info(`Fetched notifications userId=${userId} count=${notifications.length}`);
+
     return notifications;
   } catch (error) {
     logger.error(`Error fetching notifications for user ${userId} ${error}`);
@@ -293,6 +299,7 @@ export const getNotificationsByVerificationRequest = async (
     logger.info(
       `Fetched notifications verificationRequestId=${verificationRequestId} count=${notifications.length}`,
     );
+
     return notifications;
   } catch (error) {
     logger.error(
@@ -307,7 +314,9 @@ export const findNotification = async (
 ): Promise<Notification | null> => {
   try {
     const notification = await prismaClient.notification.findUnique({ where });
+
     logger.info(`Notification lookup found=${!!notification}`);
+
     return notification;
   } catch (error) {
     logger.error(`Error finding notification ${error}`);
@@ -338,6 +347,7 @@ export const updateNotification = async (
     });
 
     logger.info(`Notification updated successfully notificationId=${updatedNotification.id}`);
+
     return updatedNotification;
   } catch (error) {
     logger.error(`Error updating notification ${error}`);
@@ -353,6 +363,7 @@ export const markNotificationAsRead = async (id: string): Promise<Notification> 
     });
 
     logger.info(`Notification marked as read notificationId=${notification.id}`);
+
     return notification;
   } catch (error) {
     logger.error(`Error marking notification as read notificationId=${id} ${error}`);
@@ -365,7 +376,9 @@ export const deleteNotification = async (
 ): Promise<Notification> => {
   try {
     const deletedNotification = await prismaClient.notification.delete({ where });
+
     logger.info(`Notification deleted successfully notificationId=${deletedNotification.id}`);
+
     return deletedNotification;
   } catch (error) {
     logger.error(`Error deleting notification ${error}`);
@@ -403,6 +416,7 @@ export const getInAppNotifications = async (
       },
     }),
   ]);
+
   return {
     data,
     unreadCount,

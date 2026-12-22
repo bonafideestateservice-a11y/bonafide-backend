@@ -27,6 +27,7 @@ export const issueVerificationRequestQuote = async (
     if (!adminId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
+
     if (!verificationRequestId) {
       return next(new BadRequestError("Verification request id is required."));
     }
@@ -43,6 +44,7 @@ export const issueVerificationRequestQuote = async (
     if (!Number.isFinite(amountUsdCents) || amountUsdCents <= 0) {
       return next(new BadRequestError("A valid quote amount in USD cents is required."));
     }
+
     if (!expiresAt || Number.isNaN(expiresAt.getTime())) {
       return next(new BadRequestError("Quote expiry is required."));
     }
@@ -54,6 +56,7 @@ export const issueVerificationRequestQuote = async (
         verificationTier: true,
       },
     });
+
     if (!request) {
       return next(new NotFoundError("Verification request not found."));
     }
@@ -65,15 +68,18 @@ export const issueVerificationRequestQuote = async (
       },
       orderBy: { createdAt: "desc" },
     });
+
     if (!quote) {
       return next(new NotFoundError("Premium quote request not found."));
     }
+
     const reviewUrl = premiumQuoteReviewUrl(verificationRequestId);
 
     const settings = await prismaClient.pricingSettings.findFirst({
       where: { active: true },
       orderBy: { version: "desc" },
     });
+
     if (!settings) {
       return next(
         new ApiError(HttpStatusCode.BAD_REQUEST, "No active pricing settings are configured."),
@@ -112,11 +118,14 @@ export const issueVerificationRequestQuote = async (
     });
   } catch (error) {
     logger.error(`Error issuing Premium quote requestId=${req.params.id}: ${error}`);
+
     if (error instanceof Error && error.name === "PricingRecordError") {
       const message = error.message || "Premium quote could not be issued.";
+
       if (message.toLowerCase().includes("not found")) {
         return next(new NotFoundError(message));
       }
+
       if (
         message.toLowerCase().includes("outside") ||
         message.toLowerCase().includes("invalid") ||
@@ -124,8 +133,10 @@ export const issueVerificationRequestQuote = async (
       ) {
         return next(new BadRequestError(message));
       }
+
       return next(new ApiError(HttpStatusCode.CONFLICT, message));
     }
+
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Internal server error."));
   }
 };

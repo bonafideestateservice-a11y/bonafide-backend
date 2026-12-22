@@ -13,13 +13,16 @@ import { logger } from "../../../../../utils/logger";
 
 const getNames = (fullName: string) => {
   const names = fullName.trim().split(/\s+/);
+
   return { firstName: names[0] || "", lastName: names.slice(1).join(" ") };
 };
 
 const getDistrict = (details: unknown): string => {
   if (typeof details !== "object" || details === null || Array.isArray(details)) return "";
+
   const record = details as Record<string, unknown>;
   const address = record.propertyAddress ?? record.constructionAddress ?? record.businessAddress;
+
   return typeof address === "string" ? address : String(address ?? "");
 };
 
@@ -30,20 +33,25 @@ export const getAgentsReports = async (
 ): Promise<void> => {
   try {
     const userId = (req as CustomRequest).user?.id;
+
     if (!userId) return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
 
     const reviewStatus = req.query.reviewStatus === undefined ? "ALL" : req.query.reviewStatus;
+
     if (!["ALL", "APPROVED", "REVISION_REQUESTED"].includes(String(reviewStatus))) {
       return next(
         new BadRequestError("Review status must be ALL, APPROVED, or REVISION_REQUESTED."),
       );
     }
+
     if (req.query.search !== undefined && typeof req.query.search !== "string") {
       return next(new BadRequestError("Search must be a string."));
     }
 
     const agent = await getVerificationAgentByUserId(userId);
+
     if (!agent) return next(new NotFoundError("Verification agent not found."));
+
     const reports = await getAgentReports(agent.id, {
       reviewStatus: reviewStatus as "ALL" | "APPROVED" | "REVISION_REQUESTED",
       search: typeof req.query.search === "string" ? req.query.search : "",

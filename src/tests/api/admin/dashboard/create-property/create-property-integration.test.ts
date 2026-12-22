@@ -58,12 +58,14 @@ describe("POST /api/v1/admin/properties", () => {
     const list = await request(app)
       .get(`/api/v1/admin/properties?search=${encodeURIComponent(fx.tag)}`)
       .set("Authorization", `Bearer ${token}`);
+
     expect(list.body.data.map((p: { id: string }) => p.id)).toContain(response.body.id);
 
     // It's in the activity feed as "Property Added".
     const activity = await prismaClient.activityLog.findFirst({
       where: { propertyId: response.body.id },
     });
+
     expect(activity).toMatchObject({
       type: "PROPERTY_ADDED",
       subjectName: `Ocean View Villa ${fx.tag}`,
@@ -77,6 +79,7 @@ describe("POST /api/v1/admin/properties", () => {
       .field("propertyType", "LAND")
       .field("priceAmount", "35000000")
       .field("location", "Ibeju-Lekki");
+
     expect(response.status).toBe(201);
     fx.trackProperty(response.body.id);
     expect(response.body).toMatchObject({
@@ -92,11 +95,14 @@ describe("POST /api/v1/admin/properties", () => {
       filename: "a.pdf",
       contentType: "application/pdf",
     });
+
     expect(pdf.status).toBe(400);
     let tooMany = post().field("title", "x");
+
     for (let i = 0; i < 5; i += 1) {
       tooMany = tooMany.attach("images", png, { filename: `${i}.png`, contentType: "image/png" });
     }
+
     expect((await tooMany).status).toBe(400);
   });
 });

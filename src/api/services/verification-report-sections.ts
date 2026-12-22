@@ -138,11 +138,13 @@ export const getVerificationReportSections = (
   if (!tierCode) return null;
 
   const sections = sectionsByTier[tierCode];
+
   if (!Number.isSafeInteger(siteVisitCount) || siteVisitCount <= 1) return sections;
 
   const siteVisitSection = basicSections[0];
   const siteVisitSections = Array.from({ length: siteVisitCount }, (_, index) => {
     const visitNumber = index + 1;
+
     return {
       ...siteVisitSection,
       key: `site_visit_${visitNumber}`,
@@ -155,10 +157,13 @@ export const getVerificationReportSections = (
 
 export const getSiteVisitNumberFromSectionKey = (sectionKey: string | null): number | null => {
   if (sectionKey === "site_visit") return 1;
+
   const match = /^site_visit_(\d+)$/.exec(sectionKey ?? "");
+
   if (!match) return null;
 
   const visitNumber = Number(match[1]);
+
   return Number.isSafeInteger(visitNumber) && visitNumber > 0 ? visitNumber : null;
 };
 
@@ -166,6 +171,7 @@ export const parseVerificationReportSectionResult = (
   value: unknown,
 ): VerificationReportSectionResult | null => {
   let parsed = value;
+
   if (typeof value === "string") {
     try {
       parsed = JSON.parse(value);
@@ -173,9 +179,11 @@ export const parseVerificationReportSectionResult = (
       return null;
     }
   }
+
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
 
   const entries = Object.entries(parsed);
+
   if (
     entries.some(
       ([, fieldValue]) =>
@@ -189,6 +197,7 @@ export const parseVerificationReportSectionResult = (
   }
 
   const result: VerificationReportSectionResult = {};
+
   for (const [key, fieldValue] of entries) {
     if (
       fieldValue === null ||
@@ -199,6 +208,7 @@ export const parseVerificationReportSectionResult = (
       result[key] = fieldValue;
     }
   }
+
   return result;
 };
 
@@ -207,17 +217,22 @@ export const getMissingVerificationReportFields = (
   result: unknown,
 ): string[] => {
   const parsed = parseVerificationReportSectionResult(result);
+
   if (!parsed) return section.fields.map((field) => field.label);
 
   return section.fields.flatMap((field) => {
     const value = parsed[field.key];
+
     if (field.type === "number") {
       return typeof value === "number" && Number.isFinite(value) && value > 0 ? [] : [field.label];
     }
+
     if (typeof value !== "string" || !value.trim()) return [field.label];
+
     if (field.key === "currency" && !/^[a-z]{3}$/i.test(value.trim())) {
       return [field.label];
     }
+
     return [];
   });
 };

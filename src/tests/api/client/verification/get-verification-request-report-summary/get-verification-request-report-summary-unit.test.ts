@@ -155,6 +155,7 @@ describe("GET /verification-requests/:id/report-summary - Unit", () => {
     await getVerificationRequestReportSummary(req as Request, res as Response, next);
 
     const data = (res.json as jest.Mock).mock.calls[0][0].data;
+
     expect(data).toMatchObject({
       reportType: "Premium",
       providerName: "Bonafide",

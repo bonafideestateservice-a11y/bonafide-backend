@@ -25,9 +25,11 @@ export interface FindDocumentUnique {
 export const createDocument = async (data: CreateDocumentData): Promise<Document> => {
   try {
     const document = await prismaClient.document.create({ data });
+
     logger.info(
       `Document created successfully documentId=${document.id} verificationRequestId=${document.verificationRequestId}`,
     );
+
     return document;
   } catch (error) {
     logger.error(`Error creating document ${error}`);
@@ -40,7 +42,9 @@ export const getAllDocuments = async (): Promise<Document[]> => {
     const documents = await prismaClient.document.findMany({
       orderBy: { createdAt: "desc" },
     });
+
     logger.info(`Fetched all documents count=${documents.length}`);
+
     return documents;
   } catch (error) {
     logger.error(`Error fetching all documents ${error}`);
@@ -56,9 +60,11 @@ export const getDocumentsByVerificationRequest = async (
       where: { verificationRequestId },
       orderBy: { createdAt: "desc" },
     });
+
     logger.info(
       `Fetched documents verificationRequestId=${verificationRequestId} count=${documents.length}`,
     );
+
     return documents;
   } catch (error) {
     logger.error(
@@ -71,7 +77,9 @@ export const getDocumentsByVerificationRequest = async (
 export const findDocument = async (unique: FindDocumentUnique): Promise<Document | null> => {
   try {
     const document = await prismaClient.document.findUnique({ where: unique });
+
     logger.info(`Document lookup documentId=${unique.id} found=${!!document}`);
+
     return document;
   } catch (error) {
     logger.error(`Error finding document documentId=${unique.id} ${error}`);
@@ -85,7 +93,9 @@ export const updateDocument = async (
 ): Promise<Document> => {
   try {
     const updated = await prismaClient.document.update({ where, data });
+
     logger.info(`Document updated successfully documentId=${updated.id}`);
+
     return updated;
   } catch (error) {
     logger.error(`Error updating document ${error}`);
@@ -96,7 +106,9 @@ export const updateDocument = async (
 export const deleteDocument = async (where: Prisma.DocumentWhereUniqueInput): Promise<Document> => {
   try {
     const deleted = await prismaClient.document.delete({ where });
+
     logger.info(`Document deleted successfully documentId=${deleted.id}`);
+
     return deleted;
   } catch (error) {
     logger.error(`Error deleting document ${error}`);

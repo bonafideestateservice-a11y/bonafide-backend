@@ -10,6 +10,7 @@ import { generateToken } from "../../../../../utils/jwt";
 import { prismaClient } from "../../../../../utils/prisma";
 
 const app = express();
+
 app.use(express.json());
 app.use("/api/v1/admin", adminAuthenticationRoutes);
 
@@ -24,6 +25,7 @@ describe("Admin notification settings endpoint (integration, real DB)", () => {
       email: `admin-notification-settings-${suffix}@example.com`,
       fullName: "Admin Notification Settings",
     });
+
     userId = user.id;
     token = generateToken({ id: user.id });
   });

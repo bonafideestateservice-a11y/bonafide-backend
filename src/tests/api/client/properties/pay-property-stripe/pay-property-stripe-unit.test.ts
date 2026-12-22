@@ -19,6 +19,7 @@ jest.mock("../../../../../utils/logger", () => ({
 const mockedPayable = getPayablePayment as jest.Mock;
 const mockedStart = startPropertyPaymentCheckout as jest.Mock;
 const mockedCheckout = createStripeCheckout as jest.Mock;
+
 (toPaymentResponse as jest.Mock).mockImplementation((payment) => ({ ...payment }));
 const payable = (amountInKobo: bigint, extra = {}) => ({
   kind: "PAYABLE",
@@ -46,6 +47,7 @@ describe("payPropertyStripeHandler (unit)", () => {
   it("starts a Stripe checkout for the full price", async () => {
     mockedPayable.mockResolvedValue(payable(BigInt(50000000)));
     const { res } = await call();
+
     expect(mockedCheckout).toHaveBeenCalledWith({
       amount: 50000000,
       currency: "NGN",
@@ -64,6 +66,7 @@ describe("payPropertyStripeHandler (unit)", () => {
   it("returns 400 for amounts above Stripe's limit", async () => {
     mockedPayable.mockResolvedValue(payable(BigInt(8500000000)));
     const { next } = await call();
+
     expect(errorStatus(next)).toBe(400);
     expect(mockedCheckout).not.toHaveBeenCalled();
   });
@@ -77,6 +80,7 @@ describe("payPropertyStripeHandler (unit)", () => {
       }),
     );
     const { res } = await call();
+
     expect(mockedCheckout).not.toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ checkoutUrl: "https://open" }));
   });

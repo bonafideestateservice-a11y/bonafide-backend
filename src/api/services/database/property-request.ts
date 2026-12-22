@@ -58,6 +58,7 @@ const defaultMessage = (
   property: string,
 ) => {
   const what = type === PropertyRequestType.PURCHASE ? "purchase" : "consultation";
+
   switch (status) {
     case "SUBMITTED":
       return `Your ${what} request for ${property} was received.`;
@@ -145,9 +146,11 @@ export const toPaymentResponse = (payment: PaymentRow) => ({
 /** A request as both the client and admin APIs return it. */
 export const toRequestResponse = (request: RequestRow) => {
   const steps = [...STEPS[request.type]];
+
   if (request.status === PropertyRequestStatus.CANCELLED) {
     steps.splice(steps.indexOf("COMPLETED"), 1, "CANCELLED");
   }
+
   const currentIndex = steps.indexOf(request.status);
   const reachedAt = (status: PropertyRequestStatus) =>
     request.updates.find((update) => update.status === status)?.createdAt.toISOString() ?? null;
@@ -212,7 +215,9 @@ const notifyInApp = async (
       recipients === "admins"
         ? (await getAdminNotificationRecipients()).map((admin) => admin.id)
         : recipients;
+
     if (!userIds.length) return;
+
     await prismaClient.notification.createMany({
       data: userIds.map((userId) => ({
         userId,
@@ -245,12 +250,14 @@ export const createPropertyRequest = async (
     where: { id: propertyId, isPublished: true, deletedAt: null },
     select: { id: true },
   });
+
   if (!property) return null;
 
   const open = await prismaClient.propertyRequest.findFirst({
     where: { userId, propertyId, type, status: { in: OPEN_STATUSES } },
     select: requestSelect,
   });
+
   if (open) return { request: open, created: false };
 
   // The 6-digit number is random, so retry the rare clash with an existing reference.
@@ -272,8 +279,10 @@ export const createPropertyRequest = async (
         },
         select: requestSelect,
       });
+
       logger.info(`Property request created reference=${request.reference}`);
       const purchase = type === PropertyRequestType.PURCHASE;
+
       await notifyInApp("admins", {
         type: NotificationType.PROPERTY_REQUEST_CREATED,
         title: purchase ? "New purchase request" : "New consultation request",
@@ -290,9 +299,11 @@ export const createPropertyRequest = async (
       });
       // Emails: a confirmation to the client and a heads-up to admins.
       appEvents.emit(AppEventTypes.PROPERTY_REQUEST_CREATED, { propertyRequestId: request.id });
+
       return { request, created: true };
     } catch (error) {
       const clash = error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+
       if (!clash || attempt === 4) throw error;
     }
   }
@@ -318,6 +329,7 @@ export const listPropertyRequests = async <T>(
       select: requestSelect,
     }),
   ]);
+
   return {
     data: rows.map(toResponse),
     meta: { page, limit, totalItems, totalPages: Math.ceil(totalItems / limit) },
@@ -350,8 +362,11 @@ export const setPropertyRequestStatus = async (
       property: { select: { name: true, priceAmount: true, priceCurrency: true } },
     },
   });
+
   if (!request) return { kind: "NOT_FOUND" };
+
   if (!OPEN_STATUSES.includes(request.status)) return { kind: "FINISHED", status: request.status };
+
   if (PURCHASE_ONLY.includes(status) && request.type !== PropertyRequestType.PURCHASE) {
     return { kind: "NOT_A_PURCHASE" };
   }
@@ -376,10 +391,12 @@ export const setPropertyRequestStatus = async (
     },
     select: requestSelect,
   });
+
   logger.info(`Property request ${updated.reference} moved to ${status}`);
 
   // The client's Updates screen, and the same update by email.
   const message = note ?? defaultMessage(status, request.type, request.property.name);
+
   appEvents.emit(AppEventTypes.PROPERTY_REQUEST_UPDATED, {
     propertyRequestId: id,
     status,
@@ -396,6 +413,7 @@ export const setPropertyRequestStatus = async (
       status,
     },
   });
+
   return { kind: "UPDATED", request: updated };
 };
 
@@ -441,10 +459,13 @@ export const markPropertyPaymentSuccessful = async (
       },
     },
   });
+
   if (!payment) {
     logger.warn(`Property payment not found paymentId=${paymentId}`);
+
     return;
   }
+
   if (payment.status === PropertyPaymentStatus.SUCCESSFUL) {
     if (payment.providerRef !== charge.providerRef) {
       // A second checkout was also paid: needs a refund.
@@ -452,8 +473,10 @@ export const markPropertyPaymentSuccessful = async (
         `Property payment ${payment.reference} was paid again providerRef=${charge.providerRef}; refund it`,
       );
     }
+
     return;
   }
+
   if (
     BigInt(charge.amount) !== payment.amountInKobo ||
     charge.currency.toUpperCase() !== payment.currency.toUpperCase()
@@ -461,6 +484,7 @@ export const markPropertyPaymentSuccessful = async (
     logger.error(
       `Property payment ${payment.reference} charge doesn't match: ${charge.currency} ${charge.amount} vs ${payment.currency} ${payment.amountInKobo}`,
     );
+
     return;
   }
 
@@ -495,6 +519,7 @@ export const markPropertyPaymentSuccessful = async (
     paymentReference: payment.reference,
     propertyName: request.property.name,
   };
+
   await notifyInApp([request.userId], {
     type: NotificationType.PROPERTY_PAYMENT_RECEIVED,
     title: "Payment received",
@@ -527,7 +552,9 @@ export const markPropertyPaymentFailed = async (paymentId: string, providerRef: 
       },
     },
   });
+
   if (!payment || payment.status === PropertyPaymentStatus.SUCCESSFUL) return;
+
   // An older attempt failing doesn't fail a newer one still open.
   if (payment.providerRef && payment.providerRef !== providerRef) return;
 
@@ -591,10 +618,15 @@ export const getPayablePayment = async (
       property: { select: { name: true } },
     },
   });
+
   if (!request) return { kind: "NOT_FOUND" };
+
   if (!OPEN_STATUSES.includes(request.status)) return { kind: "CLOSED", status: request.status };
+
   if (!request.payment) return { kind: "NO_PAYMENT" };
+
   if (request.payment.status === PropertyPaymentStatus.SUCCESSFUL) return { kind: "PAID" };
+
   return {
     kind: "PAYABLE",
     payment: request.payment,
@@ -620,7 +652,9 @@ export const addPropertyRequestNotice = async (id: string, title: string, messag
     where: { id },
     select: { status: true },
   });
+
   if (!request) return null;
+
   return prismaClient.propertyRequest.update({
     where: { id },
     data: {

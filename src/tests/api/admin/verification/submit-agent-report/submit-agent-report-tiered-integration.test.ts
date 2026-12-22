@@ -39,6 +39,7 @@ beforeAll(async () => {
       role: "AGENT",
     },
   });
+
   agentUserId = agentUser.id;
   agentToken = generateToken({ id: agentUser.id });
 
@@ -49,12 +50,14 @@ beforeAll(async () => {
       role: "CLIENT",
     },
   });
+
   clientId = client.id;
   clientToken = generateToken({ id: client.id });
 
   const service = await prismaClient.service.create({
     data: { name: `Tiered Report Service ${suffix}`, slug: `tiered-report-service-${suffix}` },
   });
+
   serviceId = service.id;
 
   const verificationType = await prismaClient.verificationType.create({
@@ -64,12 +67,14 @@ beforeAll(async () => {
       slug: `tiered-report-type-${suffix}`,
     },
   });
+
   verificationTypeId = verificationType.id;
 
   const existingTier = await prismaClient.verificationTier.findUnique({
     where: { code: VerificationTierCode.BASIC },
     select: { id: true },
   });
+
   if (existingTier) {
     verificationTierId = existingTier.id;
   } else {
@@ -81,6 +86,7 @@ beforeAll(async () => {
         priceUsdCents: 2500,
       },
     });
+
     verificationTierId = tier.id;
     createdTier = true;
   }
@@ -94,16 +100,19 @@ beforeAll(async () => {
       details: { propertyAddress: "Plot 45, Lagos" },
     },
   });
+
   verificationRequestId = verificationRequest.id;
 
   const agent = await prismaClient.verificationAgent.create({
     data: { userId: agentUserId, name: "Tiered Report Agent" },
   });
+
   agentId = agent.id;
 
   const assignment = await prismaClient.agentAssignment.create({
     data: { verificationRequestId, agentId, status: "ACCEPTED" },
   });
+
   assignmentId = assignment.id;
 });
 
@@ -114,28 +123,39 @@ afterAll(async () => {
       ...(assignmentId ? [{ agentAssignmentId: assignmentId }] : []),
       ...(reportId ? [{ reportId }] : []),
     ];
+
     if (checklistConditions.length > 0) {
       await prismaClient.verificationChecklistItem.deleteMany({
         where: { OR: checklistConditions },
       });
     }
+
     if (reportId) await prismaClient.verificationReport.delete({ where: { id: reportId } });
+
     if (assignmentId) await prismaClient.agentAssignment.delete({ where: { id: assignmentId } });
+
     await prismaClient.transaction.deleteMany({ where: { verificationRequestId } });
     await prismaClient.verificationRequest.deleteMany({ where: { id: verificationRequestId } });
   }
+
   if (agentId) await prismaClient.verificationAgent.deleteMany({ where: { id: agentId } });
+
   if (verificationTypeId) {
     await prismaClient.verificationType.deleteMany({ where: { id: verificationTypeId } });
   }
+
   if (serviceId) await prismaClient.service.deleteMany({ where: { id: serviceId } });
+
   if (createdTier && verificationTierId) {
     await prismaClient.verificationTier.deleteMany({ where: { id: verificationTierId } });
   }
+
   const userIds = [agentUserId, clientId].filter((id): id is string => Boolean(id));
+
   if (userIds.length > 0) {
     await prismaClient.user.deleteMany({ where: { id: { in: userIds } } });
   }
+
   await prismaClient.$disconnect();
 });
 
@@ -172,6 +192,7 @@ describe("Tier-specific agent report workflow", () => {
         JSON.stringify({ visitOutcome: "Property accessible", notes: "Exterior inspected." }),
       )
       .attach("media", media, { filename: "site.jpg", contentType: "image/jpeg" });
+
     expect(siteResponse.status).toBe(200);
 
     const courtResponse = await request(app)
@@ -187,6 +208,7 @@ describe("Tier-specific agent report workflow", () => {
           notes: "Checked local records.",
         }),
       );
+
     expect(courtResponse.status).toBe(200);
 
     const deedResponse = await request(app)
@@ -203,6 +225,7 @@ describe("Tier-specific agent report workflow", () => {
         }),
       )
       .attach("media", docMedia, { filename: "deed.jpg", contentType: "image/jpeg" });
+
     expect(deedResponse.status).toBe(200);
 
     const valuationResponse = await request(app)
@@ -218,6 +241,7 @@ describe("Tier-specific agent report workflow", () => {
           notes: "Market rates benchmarked.",
         }),
       );
+
     expect(valuationResponse.status).toBe(200);
 
     const amenitiesResponse = await request(app)
@@ -233,6 +257,7 @@ describe("Tier-specific agent report workflow", () => {
           notes: "Tarred access road and electricity present.",
         }),
       );
+
     expect(amenitiesResponse.status).toBe(200);
 
     const reportResponse = await request(app)
@@ -250,6 +275,7 @@ describe("Tier-specific agent report workflow", () => {
       where: { id: reportId },
       include: { checklistItems: { orderBy: { sortOrder: "asc" } } },
     });
+
     expect(report.verificationTierId).toBe(verificationTierId);
     expect(report.tierNameSnapshot).toBe("Basic");
     expect(report.packageScopeSnapshot).toMatchObject({
@@ -304,6 +330,7 @@ describe("Tier-specific agent report workflow", () => {
     const reportView = await request(app)
       .get(`/api/v1/admin/verification/agent-assignments/${assignmentId}/report`)
       .set("Authorization", `Bearer ${agentToken}`);
+
     expect(reportView.status).toBe(200);
     expect(reportView.body.checklist).toEqual([
       {
@@ -353,6 +380,7 @@ describe("Tier-specific agent report workflow", () => {
     const clientReport = await request(app)
       .get(`/api/v1/client/verification-requests/${verificationRequestId}/report/full`)
       .set("Authorization", `Bearer ${clientToken}`);
+
     expect(clientReport.status).toBe(200);
     expect(clientReport.body.data).toMatchObject({
       verificationTier: { code: "BASIC", name: "Basic" },

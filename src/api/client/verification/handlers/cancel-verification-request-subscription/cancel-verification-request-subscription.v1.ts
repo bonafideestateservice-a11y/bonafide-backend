@@ -35,14 +35,13 @@ export const cancelVerificationRequestSubscription = async (
     if (!userId) {
       return next(new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication required."));
     }
+
     if (!verificationRequestId) {
       return next(new NotFoundError("Verification request not found."));
     }
 
-    const subscriptions = await findSubscriptionForCancellation(
-      verificationRequestId,
-      userId,
-    );
+    const subscriptions = await findSubscriptionForCancellation(verificationRequestId, userId);
+
     if (!subscriptions) {
       return next(new NotFoundError("Verification request not found."));
     }
@@ -60,8 +59,7 @@ export const cancelVerificationRequestSubscription = async (
         ? [
             {
               provider: PaymentProvider.PAYSTACK,
-              providerSubscriptionId:
-                subscriptions.legacyPaystackSubscription.subscriptionCode,
+              providerSubscriptionId: subscriptions.legacyPaystackSubscription.subscriptionCode,
               emailToken: subscriptions.legacyPaystackSubscription.emailToken,
               status: subscriptions.legacyPaystackSubscription.status,
               createdAt: subscriptions.legacyPaystackSubscription.createdAt,
@@ -103,6 +101,7 @@ export const cancelVerificationRequestSubscription = async (
           subscriptionStatus: subscription.status,
         },
       });
+
       return;
     }
 
@@ -112,10 +111,14 @@ export const cancelVerificationRequestSubscription = async (
 
     let changed = false;
     let subscriptionStatus: string;
+
     if (subscription.provider === PaymentProvider.PAYSTACK) {
       if (!subscription.emailToken) {
-        return next(new ConflictError("Paystack subscription cancellation details are unavailable."));
+        return next(
+          new ConflictError("Paystack subscription cancellation details are unavailable."),
+        );
       }
+
       await cancelPaystackSubscription(
         subscription.providerSubscriptionId,
         subscription.emailToken,
@@ -152,9 +155,11 @@ export const cancelVerificationRequestSubscription = async (
     });
   } catch (error) {
     logger.error(`Error cancelling subscription requestId=${req.params.id}: ${error}`);
+
     if (error instanceof ApiError) {
       return next(error);
     }
+
     next(new ApiError(HttpStatusCode.INTERNAL_SERVER, "Unable to cancel subscription."));
   }
 };

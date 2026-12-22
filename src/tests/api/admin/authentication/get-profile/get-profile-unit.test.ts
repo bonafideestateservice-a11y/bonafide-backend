@@ -14,6 +14,7 @@ function buildMockReqRes(userId?: string) {
   const req = { user: userId ? { id: userId } : undefined } as unknown as Request;
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -30,6 +31,7 @@ describe("getProfile handler (unit)", () => {
       profilePhoto: "https://cdn.test/profile.jpg",
       role: "AGENT",
     };
+
     mockedGetProfile.mockResolvedValue(profile);
     const { req, res, next } = buildMockReqRes("user-1");
 
@@ -47,6 +49,7 @@ describe("getProfile handler (unit)", () => {
 
   it("returns the saved notification settings", async () => {
     const notificationSettings = { email: false, sms: true, push: false };
+
     mockedGetProfile.mockResolvedValue({ id: "user-1", notificationSettings });
     const { req, res, next } = buildMockReqRes("user-1");
 
@@ -57,6 +60,7 @@ describe("getProfile handler (unit)", () => {
 
   it("returns 401 without authentication", async () => {
     const { req, res, next } = buildMockReqRes();
+
     await getProfile(req, res, next);
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: HttpStatusCode.UNAUTHORIZED }),

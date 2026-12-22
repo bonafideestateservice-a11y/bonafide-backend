@@ -239,22 +239,28 @@ export const findVerificationCheckoutPricing = async (
         user: { select: { countryCode: true, email: true, paystackCustomerCode: true } },
       },
     });
+
     if (!request) throw new PricingRecordError("NOT_FOUND", "Verification request not found");
+
     if (!payableCheckoutStatuses.includes(request.status)) {
       throw new PricingRecordError(
         "INVALID_STATE",
         "This verification request is not available for payment",
       );
     }
+
     if (!request.verificationTier?.active) {
       throw new PricingRecordError("INVALID_SELECTION", "Verification tier is unavailable");
     }
 
     const countryCode = request.user.countryCode?.toUpperCase();
+
     if (!countryCode) {
       throw new PricingRecordError("INVALID_SELECTION", "Set your country before checkout");
     }
+
     const isNigerian = countryCode === "NG";
+
     if ((data.provider === PaymentProvider.PAYSTACK) !== isNigerian) {
       throw new PricingRecordError(
         "INVALID_SELECTION",
@@ -272,12 +278,15 @@ export const findVerificationCheckoutPricing = async (
           orderBy: { createdAt: "desc" },
         })
       : null;
+
     if (request.verificationTier.quoteRequired && !quote) {
       throw new PricingRecordError("INVALID_STATE", "An accepted Premium quote is required");
     }
+
     if (quote && (!quote.expiresAt || quote.expiresAt <= now)) {
       throw new PricingRecordError("QUOTE_EXPIRED", "The accepted Premium quote has expired");
     }
+
     if (
       quote &&
       (quote.verificationTierId !== request.verificationTierId ||
@@ -289,6 +298,7 @@ export const findVerificationCheckoutPricing = async (
     ) {
       throw new PricingRecordError("INVALID_STATE", "The accepted Premium quote is incomplete");
     }
+
     if (
       !request.verificationTier.quoteRequired &&
       (!request.verificationTier.priceUsdCents || request.verificationTier.priceUsdCents <= 0)
@@ -299,18 +309,21 @@ export const findVerificationCheckoutPricing = async (
     if (request.monitoringPlanId && !request.monitoringPlan?.active) {
       throw new PricingRecordError("INVALID_SELECTION", "Monitoring plan is unavailable");
     }
+
     if (request.monitoringPlan && request.verificationTier.code === VerificationTierCode.BASIC) {
       throw new PricingRecordError(
         "INVALID_SELECTION",
         "Basic verification does not include monitoring",
       );
     }
+
     if (
       request.monitoringPlanId &&
       (!request.recurringConsent || !request.recurringConsentAt || !request.monitoringPlan)
     ) {
       throw new PricingRecordError("INVALID_STATE", "Recurring consent is required for monitoring");
     }
+
     if (!request.monitoringPlanId && request.recurringConsent) {
       throw new PricingRecordError(
         "INVALID_STATE",
@@ -322,9 +335,11 @@ export const findVerificationCheckoutPricing = async (
       where: { active: true },
       orderBy: { version: "desc" },
     });
+
     if (isNigerian && !quote && !pricingSettings) {
       throw new PricingRecordError("INVALID_STATE", "An active NGN pricing rate is required");
     }
+
     if (request.monitoringPlan && isNigerian && !pricingSettings) {
       throw new PricingRecordError(
         "INVALID_STATE",
@@ -344,6 +359,7 @@ export const findVerificationCheckoutPricing = async (
           orderBy: { version: "desc" },
         })
       : null;
+
     if (
       data.provider === PaymentProvider.STRIPE &&
       !quote &&
@@ -369,6 +385,7 @@ export const findVerificationCheckoutPricing = async (
           orderBy: { version: "desc" },
         })
       : null;
+
     if (
       request.monitoringPlan &&
       (!monitoringPriceVersion?.providerPriceId ||
@@ -405,12 +422,14 @@ export const findVerificationCheckoutPricing = async (
         "Monitoring provider price does not match the active NGN rate",
       );
     }
+
     if (isNigerian && verificationAmountNgnKobo === null) {
       throw new PricingRecordError(
         "INVALID_STATE",
         "Verification amount cannot be converted to NGN",
       );
     }
+
     if (
       data.provider === PaymentProvider.PAYSTACK &&
       !quote &&
@@ -429,6 +448,7 @@ export const findVerificationCheckoutPricing = async (
     const totalUsdCents = verificationAmountUsdCents + monitoringAmountUsdCents;
     const totalNgnKobo = (verificationAmountNgnKobo ?? 0) + monitoringAmountNgnKobo;
     const amountMinor = isNigerian ? totalNgnKobo : totalUsdCents;
+
     if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
       throw new PricingRecordError(
         "INVALID_SELECTION",
@@ -468,9 +488,11 @@ export const createVerificationCheckoutTransactionData = (
   pricing: VerificationCheckoutPricing,
 ): CreatePricedTransactionData => {
   const tier = pricing.request.verificationTier;
+
   if (!tier) {
     throw new PricingRecordError("INVALID_SELECTION", "Verification tier is unavailable");
   }
+
   const monitoringPlan = pricing.request.monitoringPlan;
   const useCurrentRate = Boolean(monitoringPlan || !pricing.quote);
   const rate = useCurrentRate
@@ -596,9 +618,11 @@ export const getVerificationPricingCatalogue = async (): Promise<VerificationPri
         orderBy: { version: "desc" },
       }),
     ]);
+
     logger.info(
       `Pricing catalogue fetched tiers=${tiers.length} monitoringPlans=${monitoringPlans.length} fxVersion=${pricingSettings?.version ?? "unset"}`,
     );
+
     return { tiers, monitoringPlans, pricingSettings };
   } catch (error) {
     logger.error(`Error fetching verification pricing catalogue ${error}`);
@@ -625,9 +649,11 @@ export const findActiveProviderPriceVersion = async (
       },
       orderBy: { version: "desc" },
     });
+
     logger.info(
       `Provider price lookup provider=${provider} currency=${currency} found=${!!priceVersion}`,
     );
+
     return priceVersion;
   } catch (error) {
     logger.error(`Error finding active provider price version ${error}`);
@@ -641,21 +667,25 @@ export const findPricingTargetForProviderSync = async (target: ProviderPriceTarg
       const tier = await prismaClient.verificationTier.findUnique({
         where: { id: target.verificationTierId },
       });
+
       if (!tier || !tier.active || tier.quoteRequired || tier.priceUsdCents === null) {
         throw new PricingRecordError(
           "INVALID_SELECTION",
           "Fixed-price verification tier not found",
         );
       }
+
       return { kind: "tier" as const, item: tier };
     }
 
     const plan = await prismaClient.monitoringPlan.findUnique({
       where: { id: target.monitoringPlanId },
     });
+
     if (!plan || !plan.active) {
       throw new PricingRecordError("INVALID_SELECTION", "Active monitoring plan not found");
     }
+
     return { kind: "monitoring" as const, item: plan };
   } catch (error) {
     logger.error(`Error finding pricing target for provider sync ${error}`);
@@ -680,39 +710,47 @@ export const reserveProviderPriceVersions = async (
     if (!prices.length) {
       throw new PricingRecordError("INVALID_SELECTION", "At least one provider price is required");
     }
+
     const versions = await prismaClient.$transaction(async (tx) => {
       const existing = await tx.providerPriceVersion.findMany({
         where: target,
         orderBy: { version: "desc" },
       });
       const expectedPairs = new Set(prices.map((price) => `${price.provider}:${price.currency}`));
+
       if (expectedPairs.size !== prices.length) {
         throw new PricingRecordError("INVALID_SELECTION", "Provider price entries must be unique");
       }
 
       const candidateVersions = [...new Set(existing.map((record) => record.version))];
       let version: number | undefined;
+
       for (const candidate of candidateVersions) {
         const rows = existing.filter((record) => record.version === candidate);
         const matchingRows = rows.every((record) => {
           const spec = prices.find(
             (price) => price.provider === record.provider && price.currency === record.currency,
           );
+
           return !!spec && sameProviderPrice(record, spec);
         });
+
         if (matchingRows && rows.length <= prices.length) {
           version = candidate;
           break;
         }
       }
+
       version ??= (candidateVersions[0] ?? 0) + 1;
 
       const rowsAtVersion = existing.filter((record) => record.version === version);
       const reserved: ProviderPriceVersion[] = [];
+
       for (const spec of prices) {
         const found = rowsAtVersion.find(
           (record) => record.provider === spec.provider && record.currency === spec.currency,
         );
+
         if (found) {
           if (!sameProviderPrice(found, spec)) {
             throw new PricingRecordError(
@@ -720,6 +758,7 @@ export const reserveProviderPriceVersions = async (
               "A provider price version cannot be reused with different terms",
             );
           }
+
           if (found.syncStatus === ProviderPriceSyncStatus.FAILED && !found.activeForNewCheckout) {
             reserved.push(
               await tx.providerPriceVersion.update({
@@ -730,8 +769,10 @@ export const reserveProviderPriceVersions = async (
           } else {
             reserved.push(found);
           }
+
           continue;
         }
+
         reserved.push(
           await tx.providerPriceVersion.create({
             data: {
@@ -743,11 +784,14 @@ export const reserveProviderPriceVersions = async (
           }),
         );
       }
+
       return reserved;
     });
+
     logger.info(
       `Provider price versions reserved target=${JSON.stringify(target)} version=${versions[0]?.version} count=${versions.length}`,
     );
+
     return versions;
   } catch (error) {
     logger.error(`Error reserving provider price versions ${error}`);
@@ -767,13 +811,16 @@ export const updateProviderPriceVersionSync = async (
 ): Promise<ProviderPriceVersion> => {
   try {
     const current = await prismaClient.providerPriceVersion.findUnique({ where: { id } });
+
     if (!current) throw new PricingRecordError("NOT_FOUND", "Provider price version not found");
+
     if (current.activeForNewCheckout && result.syncStatus !== ProviderPriceSyncStatus.READY) {
       throw new PricingRecordError(
         "INVALID_STATE",
         "An active provider price cannot be marked failed",
       );
     }
+
     if (
       result.syncStatus === ProviderPriceSyncStatus.READY &&
       current.syncStatus === ProviderPriceSyncStatus.READY &&
@@ -782,6 +829,7 @@ export const updateProviderPriceVersionSync = async (
     ) {
       throw new PricingRecordError("INVALID_STATE", "A ready provider price version is immutable");
     }
+
     const updated = await prismaClient.providerPriceVersion.update({
       where: { id },
       data:
@@ -794,7 +842,9 @@ export const updateProviderPriceVersionSync = async (
             }
           : { syncStatus: result.syncStatus, syncError: result.syncError },
     });
+
     logger.info(`Provider price sync updated versionId=${id} status=${result.syncStatus}`);
+
     return updated;
   } catch (error) {
     logger.error(`Error updating provider price sync versionId=${id} ${error}`);
@@ -816,23 +866,27 @@ export const activateProviderPriceVersionsBatch = async (
             "verificationTierId" in activation.target
               ? `tier:${activation.target.verificationTierId}`
               : `monitoring:${activation.target.monitoringPlanId}`;
+
           if (seenTargets.has(targetKey)) {
             throw new PricingRecordError(
               "INVALID_SELECTION",
               "A pricing target can only be activated once per update",
             );
           }
+
           seenTargets.add(targetKey);
 
           const records = await tx.providerPriceVersion.findMany({
             where: { ...activation.target, version: activation.version },
           });
+
           if (records.length !== activation.prices.length) {
             throw new PricingRecordError(
               "INVALID_STATE",
               "Required provider prices are not all synced",
             );
           }
+
           for (const spec of activation.prices) {
             const record = records.find(
               (candidate) =>
@@ -846,6 +900,7 @@ export const activateProviderPriceVersionsBatch = async (
                     ? !!record.providerPriceId
                     : record.providerPriceId === null
                   : false;
+
             if (
               !record ||
               record.syncStatus !== ProviderPriceSyncStatus.READY ||
@@ -868,9 +923,11 @@ export const activateProviderPriceVersionsBatch = async (
               },
               select: { id: true },
             });
+
             if (!tier) {
               throw new PricingRecordError("INVALID_SELECTION", "Fixed-price tier not found");
             }
+
             await tx.providerPriceVersion.updateMany({
               where: { verificationTierId: tier.id, activeForNewCheckout: true },
               data: { activeForNewCheckout: false },
@@ -887,12 +944,14 @@ export const activateProviderPriceVersionsBatch = async (
               where: { id: activation.target.monitoringPlanId },
               select: { id: true, active: true },
             });
+
             if (!plan?.active || !activation.monitoringTerms) {
               throw new PricingRecordError(
                 "INVALID_SELECTION",
                 "Active monitoring plan terms are required",
               );
             }
+
             await tx.providerPriceVersion.updateMany({
               where: { monitoringPlanId: plan.id, activeForNewCheckout: true },
               data: { activeForNewCheckout: false },
@@ -912,6 +971,7 @@ export const activateProviderPriceVersionsBatch = async (
               where: { id: record.id },
               data: { activeForNewCheckout: true },
             });
+
             activatedIds.push(activated.id);
           }
         }
@@ -921,9 +981,11 @@ export const activateProviderPriceVersionsBatch = async (
             where: { id: quoteRange.id, active: true, quoteRequired: true },
             select: { id: true },
           });
+
           if (!tier) {
             throw new PricingRecordError("INVALID_SELECTION", "Quote-required tier not found");
           }
+
           await tx.verificationTier.update({
             where: { id: tier.id },
             data: {
@@ -935,6 +997,7 @@ export const activateProviderPriceVersionsBatch = async (
 
         if (data.pricingSettings) {
           const latest = await tx.pricingSettings.findFirst({ orderBy: { version: "desc" } });
+
           await tx.pricingSettings.updateMany({
             where: { active: true },
             data: { active: false },
@@ -956,7 +1019,9 @@ export const activateProviderPriceVersionsBatch = async (
       },
       { timeout: 30_000 },
     );
+
     logger.info(`Provider price versions activated count=${activeVersions.length}`);
+
     return activeVersions;
   } catch (error) {
     logger.error(`Error activating provider price versions ${error}`);
@@ -987,7 +1052,9 @@ export const updateVerificationRequestPricing = async (
           select: { id: true, code: true, quoteRequired: true },
         }),
       ]);
+
       if (!existing) throw new PricingRecordError("NOT_FOUND", "Verification request not found");
+
       if (!tier)
         throw new PricingRecordError("INVALID_SELECTION", "Verification tier is unavailable");
 
@@ -997,27 +1064,32 @@ export const updateVerificationRequestPricing = async (
             select: { id: true },
           })
         : null;
+
       if (data.monitoringPlanId && !monitoringPlan) {
         throw new PricingRecordError("INVALID_SELECTION", "Monitoring plan is unavailable");
       }
+
       if (tier.code === VerificationTierCode.BASIC && monitoringPlan) {
         throw new PricingRecordError(
           "INVALID_SELECTION",
           "Basic verification does not support monitoring",
         );
       }
+
       if (monitoringPlan && !data.recurringConsent) {
         throw new PricingRecordError(
           "INVALID_SELECTION",
           "Recurring consent is required for monitoring",
         );
       }
+
       if (!monitoringPlan && data.recurringConsent) {
         throw new PricingRecordError(
           "INVALID_SELECTION",
           "Recurring consent cannot be recorded without a monitoring plan",
         );
       }
+
       if (tier.quoteRequired !== (tier.code === VerificationTierCode.PREMIUM)) {
         throw new PricingRecordError(
           "INVALID_SELECTION",
@@ -1038,6 +1110,7 @@ export const updateVerificationRequestPricing = async (
         },
         select: { id: true },
       });
+
       if (existingQuote) {
         throw new PricingRecordError(
           "INVALID_STATE",
@@ -1060,14 +1133,18 @@ export const updateVerificationRequestPricing = async (
           status: tier.quoteRequired ? VerificationStatus.QUOTE_REQUIRED : VerificationStatus.DRAFT,
         },
       });
+
       if (update.count !== 1) {
         throw new PricingRecordError("INVALID_STATE", "Verification request pricing has changed");
       }
+
       return tx.verificationRequest.findUniqueOrThrow({ where: { id: data.requestId } });
     });
+
     logger.info(
       `Verification request pricing updated requestId=${request.id} tierId=${data.verificationTierId}`,
     );
+
     return request;
   } catch (error) {
     logger.error(
@@ -1101,6 +1178,7 @@ export const createPremiumQuoteRequest = async (data: {
         },
         select: { id: true, monitoringPlanId: true },
       });
+
       if (!request) {
         throw new PricingRecordError("NOT_FOUND", "Premium quote request is unavailable");
       }
@@ -1111,6 +1189,7 @@ export const createPremiumQuoteRequest = async (data: {
           status: { in: [PremiumQuoteStatus.REQUESTED, PremiumQuoteStatus.ISSUED] },
         },
       });
+
       if (existing) {
         throw new PricingRecordError("INVALID_STATE", "A Premium quote is already in progress");
       }
@@ -1132,9 +1211,11 @@ export const createPremiumQuoteRequest = async (data: {
         },
       });
     });
+
     logger.info(
       `Premium quote requested quoteId=${quote.id} requestId=${data.verificationRequestId}`,
     );
+
     return quote;
   } catch (error) {
     logger.error(
@@ -1167,9 +1248,11 @@ export const findPremiumQuoteForUser = async (verificationRequestId: string, use
       },
       orderBy: { createdAt: "desc" },
     });
+
     logger.info(
       `Premium quote lookup requestId=${verificationRequestId} userId=${userId} found=${!!quote}`,
     );
+
     return quote;
   } catch (error) {
     logger.error(
@@ -1195,7 +1278,9 @@ export const findLatestPremiumQuoteForAdmin = async (verificationRequestId: stri
       },
       orderBy: { createdAt: "desc" },
     });
+
     logger.info(`Admin Premium quote lookup requestId=${verificationRequestId} found=${!!quote}`);
+
     return quote;
   } catch (error) {
     logger.error(`Error finding admin Premium quote requestId=${verificationRequestId} ${error}`);
@@ -1208,12 +1293,15 @@ export const issuePremiumQuote = async (data: IssuePremiumQuoteData): Promise<Pr
     if (data.expiresAt <= new Date()) {
       throw new PricingRecordError("INVALID_SELECTION", "Quote expiry must be in the future");
     }
+
     const quote = await prismaClient.$transaction(async (tx) => {
       const current = await tx.premiumQuote.findUnique({
         where: { id: data.quoteId },
         include: { verificationTier: true },
       });
+
       if (!current) throw new PricingRecordError("NOT_FOUND", "Premium quote not found");
+
       if (
         current.status !== PremiumQuoteStatus.REQUESTED ||
         current.verificationTier.code !== VerificationTierCode.PREMIUM ||
@@ -1221,6 +1309,7 @@ export const issuePremiumQuote = async (data: IssuePremiumQuoteData): Promise<Pr
       ) {
         throw new PricingRecordError("INVALID_STATE", "Premium quote cannot be issued");
       }
+
       if (
         data.quoteUsdCents < (current.verificationTier.minQuoteUsdCents ?? 0) ||
         data.quoteUsdCents > (current.verificationTier.maxQuoteUsdCents ?? Number.MAX_SAFE_INTEGER)
@@ -1230,15 +1319,18 @@ export const issuePremiumQuote = async (data: IssuePremiumQuoteData): Promise<Pr
           "Premium quote is outside the approved range",
         );
       }
+
       if (data.quoteNgnKobo <= 0 || data.rateVersion <= 0) {
         throw new PricingRecordError(
           "INVALID_SELECTION",
           "Premium quote pricing snapshot is invalid",
         );
       }
+
       const settings = await tx.pricingSettings.findUnique({
         where: { id: data.pricingSettingsId },
       });
+
       if (
         !settings ||
         !settings.active ||
@@ -1268,12 +1360,16 @@ export const issuePremiumQuote = async (data: IssuePremiumQuoteData): Promise<Pr
           status: PremiumQuoteStatus.ISSUED,
         },
       });
+
       if (updated.count !== 1) {
         throw new PricingRecordError("INVALID_STATE", "Premium quote has already changed");
       }
+
       return tx.premiumQuote.findUniqueOrThrow({ where: { id: data.quoteId } });
     });
+
     logger.info(`Premium quote issued quoteId=${quote.id} adminId=${data.issuedById}`);
+
     return quote;
   } catch (error) {
     logger.error(`Error issuing Premium quote quoteId=${data.quoteId} ${error}`);
@@ -1287,10 +1383,13 @@ export const acceptPremiumQuote = async (data: { quoteId: string; userId: string
       const quote = await tx.premiumQuote.findFirst({
         where: { id: data.quoteId, verificationRequest: { is: { userId: data.userId } } },
       });
+
       if (!quote) throw new PricingRecordError("NOT_FOUND", "Premium quote not found");
+
       if (quote.status === PremiumQuoteStatus.ACCEPTED) {
         return { quote, acceptedNow: false };
       }
+
       if (quote.status !== PremiumQuoteStatus.ISSUED) {
         throw new PricingRecordError(
           "INVALID_STATE",
@@ -1299,6 +1398,7 @@ export const acceptPremiumQuote = async (data: { quoteId: string; userId: string
       }
 
       const now = data.now ?? new Date();
+
       if (!quote.expiresAt || quote.expiresAt <= now) {
         throw new PricingRecordError("QUOTE_EXPIRED", "Premium quote has expired");
       }
@@ -1312,6 +1412,7 @@ export const acceptPremiumQuote = async (data: { quoteId: string; userId: string
         },
         data: { status: PremiumQuoteStatus.ACCEPTED, acceptedAt: now },
       });
+
       if (accepted.count !== 1) {
         throw new PricingRecordError("INVALID_STATE", "Premium quote has already changed");
       }
@@ -1324,20 +1425,25 @@ export const acceptPremiumQuote = async (data: { quoteId: string; userId: string
         },
         data: { status: VerificationStatus.PENDING_PAYMENT },
       });
+
       if (request.count !== 1) {
         throw new PricingRecordError(
           "INVALID_STATE",
           "Verification request is not awaiting a quote",
         );
       }
+
       const acceptedQuote = await tx.premiumQuote.findUniqueOrThrow({
         where: { id: quote.id },
       });
+
       return { quote: acceptedQuote, acceptedNow: true };
     });
+
     logger.info(
       `Premium quote acceptance quoteId=${data.quoteId} userId=${data.userId} acceptedNow=${result.acceptedNow}`,
     );
+
     return result;
   } catch (error) {
     logger.error(`Error accepting Premium quote quoteId=${data.quoteId} ${error}`);
@@ -1373,9 +1479,11 @@ export const createPricedTransaction = async (
         ...(data.premiumQuoteId ? { premiumQuote: { connect: { id: data.premiumQuoteId } } } : {}),
       },
     });
+
     logger.info(
       `Priced transaction created transactionId=${transaction.id} requestId=${data.verificationRequestId}`,
     );
+
     return transaction;
   } catch (error) {
     logger.error(
@@ -1409,6 +1517,7 @@ export const reservePricedTransaction = async (
                 "This verification request has already been paid for.",
               );
             }
+
             if (existing?.status === PaymentStatus.PENDING) {
               if (existing.currency !== data.currency || existing.provider !== data.provider) {
                 throw new PricingRecordError(
@@ -1416,6 +1525,7 @@ export const reservePricedTransaction = async (
                   "A payment is already pending in another currency; complete it before switching payment methods.",
                 );
               }
+
               const sameSnapshot =
                 existing.pricingSnapshot !== null &&
                 isDeepStrictEqual(existing.pricingSnapshot, data.pricingSnapshot);
@@ -1425,9 +1535,11 @@ export const reservePricedTransaction = async (
                   : Boolean(
                       existing.providerRef && existing.authorizationUrl && existing.accessCode,
                     );
+
               if (sameSnapshot && checkoutReady) {
                 return { transaction: existing, reused: true };
               }
+
               throw new PricingRecordError(
                 "INVALID_STATE",
                 "A payment is already being initialized for this request.",
@@ -1483,9 +1595,11 @@ export const reservePricedTransaction = async (
           },
           { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         );
+
         logger.info(
           `Priced transaction reserved transactionId=${result.transaction.id} requestId=${data.verificationRequestId} reused=${result.reused}`,
         );
+
         return result;
       } catch (error) {
         if (
@@ -1519,16 +1633,20 @@ export const createMonitoringSubscription = async (data: CreateMonitoringSubscri
         },
         select: { id: true },
       });
+
       if (!request) {
         throw new PricingRecordError(
           "INVALID_STATE",
           "Verification request has no matching recurring consent",
         );
       }
+
       const plan = await tx.monitoringPlan.findUnique({
         where: { id: data.monitoringPlanId },
       });
+
       if (!plan) throw new PricingRecordError("NOT_FOUND", "Monitoring plan not found");
+
       if (
         data.terms.version <= 0 ||
         data.terms.intervalCount <= 0 ||
@@ -1542,6 +1660,7 @@ export const createMonitoringSubscription = async (data: CreateMonitoringSubscri
           "Monitoring subscription terms are invalid",
         );
       }
+
       if (data.providerPriceVersionId) {
         const priceVersion = await tx.providerPriceVersion.findFirst({
           where: {
@@ -1552,6 +1671,7 @@ export const createMonitoringSubscription = async (data: CreateMonitoringSubscri
           },
           select: { id: true },
         });
+
         if (!priceVersion) {
           throw new PricingRecordError(
             "INVALID_SELECTION",
@@ -1590,6 +1710,7 @@ export const createMonitoringSubscription = async (data: CreateMonitoringSubscri
         update: {},
       });
     });
+
     if (
       subscription.verificationRequestId !== data.verificationRequestId ||
       subscription.monitoringPlanId !== data.monitoringPlanId
@@ -1599,9 +1720,11 @@ export const createMonitoringSubscription = async (data: CreateMonitoringSubscri
         "Provider subscription is already mapped to a different request or plan",
       );
     }
+
     logger.info(
       `Monitoring subscription saved subscriptionId=${subscription.id} requestId=${data.verificationRequestId}`,
     );
+
     return subscription;
   } catch (error) {
     logger.error(
@@ -1619,6 +1742,7 @@ export const createPaidSubscriptionPeriod = async (
       const subscription = await tx.monitoringSubscription.findUnique({
         where: { id: data.monitoringSubscriptionId },
       });
+
       if (
         !subscription ||
         !subscription.interval ||
@@ -1627,16 +1751,19 @@ export const createPaidSubscriptionPeriod = async (
       ) {
         throw new PricingRecordError("NOT_FOUND", "Monitoring subscription terms not found");
       }
+
       if (data.periodEnd <= data.periodStart) {
         throw new PricingRecordError(
           "INVALID_SELECTION",
           "Subscription period end must be after start",
         );
       }
+
       const paidTransaction = await tx.transaction.findUnique({
         where: { id: data.paidTransactionId },
         select: { verificationRequestId: true, status: true },
       });
+
       if (
         !paidTransaction ||
         paidTransaction.verificationRequestId !== subscription.verificationRequestId ||
@@ -1662,6 +1789,7 @@ export const createPaidSubscriptionPeriod = async (
         },
         update: {},
       });
+
       if (
         saved.monitoringSubscriptionId !== subscription.id ||
         saved.verificationRequestId !== subscription.verificationRequestId ||
@@ -1683,12 +1811,14 @@ export const createPaidSubscriptionPeriod = async (
         skipDuplicates: true,
       });
       const visitCount = await tx.siteVisit.count({ where: { subscriptionPeriodId: saved.id } });
+
       if (visitCount !== saved.requiredSiteVisits) {
         throw new PricingRecordError(
           "INVALID_STATE",
           "Subscription period has an invalid visit set",
         );
       }
+
       await tx.monitoringSubscription.update({
         where: { id: subscription.id },
         data: {
@@ -1696,11 +1826,14 @@ export const createPaidSubscriptionPeriod = async (
           currentPeriodEnd: data.periodEnd,
         },
       });
+
       return saved;
     });
+
     logger.info(
       `Subscription period saved periodId=${period.id} transactionId=${data.paidTransactionId}`,
     );
+
     return period;
   } catch (error) {
     logger.error(
@@ -1725,7 +1858,9 @@ export const activateMonitoringForPaidTransaction = async (data: ActivatePaidMon
         },
       },
     });
+
     if (!transaction) throw new PricingRecordError("NOT_FOUND", "Paid transaction not found");
+
     if (
       transaction.status !== PaymentStatus.SUCCESS ||
       transaction.provider !== data.provider ||
@@ -1744,16 +1879,20 @@ export const activateMonitoringForPaidTransaction = async (data: ActivatePaidMon
       !Array.isArray(transaction.pricingSnapshot)
         ? transaction.pricingSnapshot
         : null;
+
     if (!snapshot || snapshot.monitoring === null) {
       if (snapshot && snapshot.monitoring === null) return null;
+
       throw new PricingRecordError("INVALID_STATE", "Monitoring price snapshot is missing");
     }
+
     const termsSnapshot =
       typeof snapshot.monitoring === "object" &&
       snapshot.monitoring !== null &&
       !Array.isArray(snapshot.monitoring)
         ? snapshot.monitoring
         : null;
+
     if (!termsSnapshot) {
       throw new PricingRecordError("INVALID_STATE", "Monitoring price snapshot is invalid");
     }
@@ -1774,6 +1913,7 @@ export const activateMonitoringForPaidTransaction = async (data: ActivatePaidMon
     ): value is MonitoringInterval =>
       typeof value === "string" &&
       Object.values(MonitoringInterval).includes(value as MonitoringInterval);
+
     if (
       typeof planId !== "string" ||
       planId !== transaction.verificationRequest.monitoringPlanId ||
@@ -1788,13 +1928,16 @@ export const activateMonitoringForPaidTransaction = async (data: ActivatePaidMon
     ) {
       throw new PricingRecordError("INVALID_STATE", "Monitoring price snapshot is incomplete");
     }
+
     const consentAt =
       typeof consentAtValue === "string"
         ? new Date(consentAtValue)
         : transaction.verificationRequest.recurringConsentAt;
+
     if (!consentAt || Number.isNaN(consentAt.getTime())) {
       throw new PricingRecordError("INVALID_STATE", "Recurring consent timestamp is missing");
     }
+
     if (!data.providerSubscriptionId || data.periodEnd <= data.periodStart) {
       throw new PricingRecordError("INVALID_SELECTION", "Provider subscription period is invalid");
     }
@@ -1825,6 +1968,7 @@ export const activateMonitoringForPaidTransaction = async (data: ActivatePaidMon
     const existingPeriod = await prismaClient.subscriptionPeriod.findUnique({
       where: { paidTransactionId: transaction.id },
     });
+
     if (existingPeriod) {
       if (existingPeriod.monitoringSubscriptionId !== subscription.id) {
         throw new PricingRecordError(
@@ -1832,6 +1976,7 @@ export const activateMonitoringForPaidTransaction = async (data: ActivatePaidMon
           "Paid transaction is already linked to a different monitoring subscription",
         );
       }
+
       return { subscription, period: existingPeriod };
     }
 
@@ -1841,6 +1986,7 @@ export const activateMonitoringForPaidTransaction = async (data: ActivatePaidMon
       periodStart: data.periodStart,
       periodEnd: data.periodEnd,
     });
+
     return { subscription, period };
   } catch (error) {
     logger.error(`Error activating monitoring for transactionId=${data.transactionId} ${error}`);
@@ -1854,10 +2000,13 @@ export const createReportForSubscriptionPeriod = async (data: CreatePeriodReport
       const period = await tx.subscriptionPeriod.findUnique({
         where: { id: data.subscriptionPeriodId },
       });
+
       if (!period) throw new PricingRecordError("NOT_FOUND", "Subscription period not found");
+
       if (period.completedSiteVisits < period.requiredSiteVisits) {
         throw new PricingRecordError("INVALID_STATE", "Required site visits are not complete");
       }
+
       if (period.reportCount >= period.requiredReports) {
         throw new PricingRecordError(
           "INVALID_STATE",
@@ -1881,6 +2030,7 @@ export const createReportForSubscriptionPeriod = async (data: CreatePeriodReport
         },
       });
       const reportCount = period.reportCount + 1;
+
       await tx.subscriptionPeriod.update({
         where: { id: period.id },
         data: {
@@ -1890,11 +2040,14 @@ export const createReportForSubscriptionPeriod = async (data: CreatePeriodReport
             : {}),
         },
       });
+
       return created;
     });
+
     logger.info(
       `Subscription period report created reportId=${report.id} periodId=${data.subscriptionPeriodId}`,
     );
+
     return report;
   } catch (error) {
     logger.error(

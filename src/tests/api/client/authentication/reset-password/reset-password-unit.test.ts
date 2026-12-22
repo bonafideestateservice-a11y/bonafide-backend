@@ -35,6 +35,7 @@ function buildMockReqRes(body: Record<string, unknown>) {
     json: jest.fn(),
   } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -107,6 +108,7 @@ describe("resetPassword handler (unit)", () => {
 
   it("returns 200 and resets password on success", async () => {
     const resetRecord = { id: "rt1", userId: "u1" };
+
     mockedFindClient.mockResolvedValue({ id: "u1", email: "client@example.com" });
     mockedFindValidResetToken.mockResolvedValue(resetRecord);
     mockedHashPassword.mockResolvedValue("new_hashed_pw");

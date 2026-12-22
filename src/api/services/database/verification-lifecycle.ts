@@ -55,6 +55,7 @@ export const isRecurringRequest = async (db: Db, verificationRequestId: string) 
     select: { verificationPlan: { select: { frequency: true } } },
   });
   const frequency = request?.verificationPlan?.frequency;
+
   return !!frequency && frequency !== VERIFICATION_FREQUENCY.ONE_TIME;
 };
 
@@ -67,11 +68,15 @@ export const hasSubscriptionEnded = async (db: Db, verificationRequestId: string
       stripeSubscription: { select: { status: true } },
     },
   });
+
   if (!request) return false;
 
   const { paystackSubscription, stripeSubscription } = request;
+
   if (paystackSubscription) return ENDED_PAYSTACK_STATUSES.includes(paystackSubscription.status);
+
   if (stripeSubscription) return stripeSubscription.status === StripeSubscriptionStatus.INACTIVE;
+
   return false;
 };
 
@@ -83,9 +88,11 @@ export const nextStatusAfterRecurringReport = async (
   if (await findUnreportedPaidTransaction(db, verificationRequestId)) {
     return VerificationStatus.SUBMITTED;
   }
+
   if (await hasSubscriptionEnded(db, verificationRequestId)) {
     return VerificationStatus.COMPLETED;
   }
+
   return VerificationStatus.AWAITING_RENEWAL;
 };
 
@@ -142,6 +149,7 @@ export const recordFailedRenewal = async (params: {
     stripeSubscriptionId,
     pricingSnapshot,
   } = params;
+
   if (await prismaClient.transaction.findUnique({ where: { providerRef } })) return;
 
   try {
@@ -170,8 +178,10 @@ export const recordFailedRenewal = async (params: {
   } catch (error) {
     // Another delivery of the same failure recorded it first.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return;
+
     throw error;
   }
+
   appEvents.emit(AppEventTypes.PAYMENT_FAILED, { verificationRequestId });
 };
 

@@ -15,12 +15,16 @@ export const getUsersHandler = async (
 ): Promise<void> => {
   const type = (req.query.type ?? "all") as UserListType;
   const paging = parsePaging(req.query);
+
   if (!types.includes(type)) return next(new BadRequestError("type must be all, client or agent."));
+
   if (!paging) {
     return next(new BadRequestError("page and limit must be positive integers (limit ≤ 100)."));
   }
+
   try {
     const result = await getUsers(type, String(req.query.search ?? ""), paging.page, paging.limit);
+
     res.status(HttpStatusCode.OK).json({
       ...result,
       data: result.data.map(({ verificationAgent: agent, ...user }) => ({

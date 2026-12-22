@@ -18,8 +18,11 @@ const upload = multer({
 export const documentUpload = (req: Request, res: Response, next: NextFunction) =>
   upload(req, res, (error: unknown) => {
     if (!error) return next();
+
     if (error instanceof ApiError) return next(error);
+
     const tooBig = (error as { code?: string }).code === "LIMIT_FILE_SIZE";
+
     next(
       new BadRequestError(tooBig ? "Documents must be at most 10 MB." : (error as Error).message),
     );

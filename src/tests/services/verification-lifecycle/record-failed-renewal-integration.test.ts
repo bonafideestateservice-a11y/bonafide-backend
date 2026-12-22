@@ -39,6 +39,7 @@ describe("recordFailedRenewal", () => {
       where: { id: request.id },
       include: { transactions: { where: { providerRef: failure.providerRef } } },
     });
+
     expect(saved.status).toBe("PAYMENT_FAILED");
     expect(saved.transactions).toEqual([
       expect.objectContaining({ status: "FAILED", amountInCents: 3500, currency: "usd" }),
@@ -61,6 +62,7 @@ describe("recordFailedRenewal", () => {
     const saved = await prismaClient.verificationRequest.findUniqueOrThrow({
       where: { id: request.id },
     });
+
     expect(saved.status).toBe("IN_PROGRESS");
   });
 });

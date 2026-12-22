@@ -4,6 +4,7 @@ let googleClient: OAuth2Client | undefined;
 
 export function getGoogleClient(): OAuth2Client {
   googleClient ??= new OAuth2Client();
+
   return googleClient;
 }
 
@@ -22,5 +23,6 @@ export function getGoogleClientIds(): string[] {
   if (ids.length === 0) {
     throw new Error("GOOGLE_CLIENT_ID is required for Google sign-in");
   }
+
   return ids;
 }

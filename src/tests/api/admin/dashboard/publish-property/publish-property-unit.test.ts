@@ -34,6 +34,7 @@ describe("publishPropertyHandler (unit)", () => {
 
   it.each([[{}], [{ isPublished: "true" }]])("returns 400 for body %j", async (body) => {
     const { next } = await callHandler(publishPropertyHandler, { params: { id: "p1" }, body });
+
     expect(errorStatus(next)).toBe(400);
     expect(mockedPublish).not.toHaveBeenCalled();
   });
@@ -44,6 +45,7 @@ describe("publishPropertyHandler (unit)", () => {
       params: { id: "p1" },
       body: { isPublished: true },
     });
+
     expect(errorStatus(next)).toBe(404);
   });
 });

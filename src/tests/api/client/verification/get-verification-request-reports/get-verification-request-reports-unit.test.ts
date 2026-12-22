@@ -19,6 +19,7 @@ const buildReqRes = (userId?: string) => {
     status: jest.fn().mockReturnThis(),
     json: jest.fn(),
   } as unknown as Response;
+
   return { req, res, next: jest.fn() as NextFunction };
 };
 

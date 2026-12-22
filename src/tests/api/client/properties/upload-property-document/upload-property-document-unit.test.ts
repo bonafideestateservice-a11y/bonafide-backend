@@ -30,6 +30,7 @@ describe("uploadPropertyDocumentHandler (unit)", () => {
   it("saves the file as a CLIENT document", async () => {
     mockedSave.mockResolvedValue({ id: "d1" });
     const { res } = await call();
+
     expect(mockedSave).toHaveBeenCalledWith("r1", "CLIENT", file, "Signed offer");
     expect(res.status).toHaveBeenCalledWith(201);
     expect(res.json).toHaveBeenCalledWith({ id: "d1" });

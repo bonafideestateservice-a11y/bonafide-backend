@@ -22,6 +22,7 @@ describe("getPropertyRequestDocumentsHandler (unit)", () => {
       submitted: [{ id: "d1" }],
     });
     const { res } = await call();
+
     expect(mockedExists).toHaveBeenCalledWith("r1");
     expect(res.json).toHaveBeenCalledWith({ available: [], submitted: [{ id: "d1" }] });
   });

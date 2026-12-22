@@ -1,4 +1,5 @@
 const uploadPrivateDocument = jest.fn();
+
 jest.mock("../../../../../libs/cloudinary/documents", () => ({
   uploadPrivateDocument,
   signedDocumentLinks: (file: { publicId: string }) => ({
@@ -39,6 +40,7 @@ describe("GET /api/v1/client/property-requests/:id/documents", () => {
   it("splits shared and submitted documents, with signed links", async () => {
     const client = await fx.createUser("CLIENT", "client");
     const purchase = await fx.createPurchase(client.id, "OWNERSHIP_TRANSFER");
+
     await doc(purchase.id, "BONAFIDE", "Property purchase document");
     await doc(purchase.id, "CLIENT", "Submitted purchase document");
 
@@ -62,6 +64,7 @@ describe("GET /api/v1/client/property-requests/:id/documents", () => {
     const detail = await request(app)
       .get(`/api/v1/client/property-requests/${purchase.id}`)
       .set("Authorization", `Bearer ${client.token}`);
+
     expect(detail.body.documentCount).toBe(2);
   });
 
@@ -72,6 +75,7 @@ describe("GET /api/v1/client/property-requests/:id/documents", () => {
     const response = await request(app)
       .get(`/api/v1/client/property-requests/${purchase.id}/documents`)
       .set("Authorization", `Bearer ${other.token}`);
+
     expect(response.status).toBe(404);
   });
 });

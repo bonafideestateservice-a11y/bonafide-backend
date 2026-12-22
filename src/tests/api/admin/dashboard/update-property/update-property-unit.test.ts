@@ -1,4 +1,5 @@
 const upload = jest.fn(async () => ({ secure_url: "https://cdn.test/new.png" }));
+
 jest.mock("cloudinary", () => ({ v2: { config: jest.fn(), uploader: { upload } } }));
 jest.mock("../../../../../api/admin/dashboard/services/database/property");
 jest.mock("../../../../../utils/logger", () => ({
@@ -70,6 +71,7 @@ describe("updatePropertyHandler (unit)", () => {
 
   it("returns 400 when there would be more than 4 other photos", async () => {
     const { next } = await call({}, { images: [file, file, file] });
+
     expect(errorStatus(next)).toBe(400);
     expect(upload).not.toHaveBeenCalled();
   });
@@ -82,6 +84,7 @@ describe("updatePropertyHandler (unit)", () => {
     [{ amenities: "MOAT" }],
   ])("returns 400 for invalid fields %j", async (body) => {
     const { next } = await call(body);
+
     expect(errorStatus(next)).toBe(400);
     expect(mockedUpdate).not.toHaveBeenCalled();
   });
@@ -89,12 +92,14 @@ describe("updatePropertyHandler (unit)", () => {
   it("returns 404 when the property is missing or deleted", async () => {
     mockedFind.mockResolvedValue(null);
     const { next } = await call({ title: "x" });
+
     expect(errorStatus(next)).toBe(404);
   });
 
   it("returns 500 when the update fails", async () => {
     mockedUpdate.mockRejectedValue(new Error("db down"));
     const { next } = await call({ title: "x" });
+
     expect(errorStatus(next)).toBe(500);
   });
 });

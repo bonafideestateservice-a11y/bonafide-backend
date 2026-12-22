@@ -34,6 +34,7 @@ describe("POST /api/v1/client/properties/:id/favorite", () => {
     const client = await fx.createUser("CLIENT", "other");
     const draft = await fx.createProperty({ isPublished: false });
     const url = `/api/v1/client/properties/${draft.id}/favorite`;
+
     expect(
       (await request(app).post(url).set("Authorization", `Bearer ${client.token}`)).status,
     ).toBe(404);

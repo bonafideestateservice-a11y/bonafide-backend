@@ -28,6 +28,7 @@ function buildMockReqRes(body: Record<string, unknown> = {}, files?: Express.Mul
   } as unknown as Request;
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -67,6 +68,7 @@ describe("updateAgentAssignmentChecklistItem (unit)", () => {
 
   it("updates a checklist item without media", async () => {
     const item = { id: "item-1", label: "Front view", status: "COMPLETE", media: [] };
+
     mockedUpdateItem.mockResolvedValue(item);
     const { req, res, next } = buildMockReqRes({ status: "COMPLETE" });
 

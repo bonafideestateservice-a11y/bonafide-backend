@@ -16,6 +16,7 @@ describe("getDashboardAnalyticsHandler (unit)", () => {
   it("defaults to this_week", async () => {
     mocked.mockResolvedValue({ range: "this_week", points: [] });
     const { res } = await callHandler(getDashboardAnalyticsHandler);
+
     expect(mocked).toHaveBeenCalledWith("this_week");
     expect(res.status).toHaveBeenCalledWith(200);
   });
@@ -28,6 +29,7 @@ describe("getDashboardAnalyticsHandler (unit)", () => {
 
   it("rejects an unknown range", async () => {
     const { next } = await callHandler(getDashboardAnalyticsHandler, { query: { range: "year" } });
+
     expect(errorStatus(next)).toBe(400);
     expect(mocked).not.toHaveBeenCalled();
   });
@@ -35,6 +37,7 @@ describe("getDashboardAnalyticsHandler (unit)", () => {
   it("returns 500 when the query fails", async () => {
     mocked.mockRejectedValue(new Error("db down"));
     const { next } = await callHandler(getDashboardAnalyticsHandler);
+
     expect(errorStatus(next)).toBe(500);
   });
 });

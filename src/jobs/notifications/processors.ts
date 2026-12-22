@@ -20,16 +20,19 @@ const errorMessage = (error: unknown) => (error instanceof Error ? error.message
 
 export const processNotificationEvent = async (job: Job<AppEventPayloads[PayloadEventType]>) => {
   const handler = notificationEventHandlers[job.name as PayloadEventType];
+
   if (!handler) {
     throw new UnrecoverableError(`No notification handler for event ${job.name}`);
   }
 
   const deliveries = await handler(job.data as never);
+
   await enqueueNotificationDeliveries(job, deliveries);
 
   logger.info(`[notifications] ${job.name} queued deliveries=${deliveries.length}`, {
     jobId: job.id,
   });
+
   return { deliveries: deliveries.length };
 };
 
@@ -48,15 +51,19 @@ const send = async (
       if (error instanceof EmailTemplateNotConfiguredError) {
         throw new UnrecoverableError(error.message);
       }
+
       throw error;
     }
+
     return { ok: true };
   }
 
   if (!notification) {
     throw new UnrecoverableError("In-app delivery requires a notification record");
   }
+
   const result = await sendNotificationToUser(notification);
+
   return {
     ok: result.ok,
     meta: "receipts" in result ? { receipts: result.receipts } : { reason: result.message },
@@ -77,11 +84,13 @@ export const processNotificationDelivery = async (
   if (!record) {
     await send(delivery);
     logger.info(`[notifications] ${job.name} ${delivery.channel} sent`, { jobId: job.id });
+
     return { ok: true };
   }
 
   const setting = delivery.channel === "email" ? "email" : "push";
   const enabled = await isNotificationChannelEnabled(recipient.id, setting);
+
   // In-app notifications always land in the inbox; the push setting only decides the phone push.
   if (!enabled && delivery.channel === "email") {
     return { ok: true, skipped: "disabled" };
@@ -90,6 +99,7 @@ export const processNotificationDelivery = async (
   const existing = delivery.notificationId
     ? await findNotification({ id: delivery.notificationId })
     : null;
+
   if (existing?.notificationStatus === NotificationStatus.SENT) {
     return { ok: true, skipped: "already-sent" };
   }
@@ -103,6 +113,7 @@ export const processNotificationDelivery = async (
       meta,
       notificationStatus: NotificationStatus.PENDING,
     }));
+
   if (!existing) {
     await job.updateData({ ...delivery, notificationId: notification.id });
   }
@@ -111,6 +122,7 @@ export const processNotificationDelivery = async (
     const result = enabled
       ? await send(delivery, notification)
       : { ok: true, meta: { push: "disabled" } };
+
     await updateNotification(
       { id: notification.id },
       {
@@ -119,6 +131,7 @@ export const processNotificationDelivery = async (
         meta: { ...meta, ...result.meta },
       },
     );
+
     return result;
   } catch (error) {
     await updateNotification(

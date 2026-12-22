@@ -17,6 +17,7 @@ function buildMockReqRes() {
   const req = { user: { id: "user-1" }, params: { id: "assignment-1" } } as unknown as Request;
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as unknown as Response;
   const next = jest.fn() as NextFunction;
+
   return { req, res, next };
 }
 
@@ -63,6 +64,7 @@ describe("getAgentAssignment handler (unit)", () => {
   it("returns 404 when the assignment is not owned by the agent", async () => {
     mockedGetAssignment.mockResolvedValue(null);
     const { req, res, next } = buildMockReqRes();
+
     await getAgentAssignment(req, res, next);
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: HttpStatusCode.NOT_FOUND }),

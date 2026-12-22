@@ -43,6 +43,7 @@ describe("POST /api/v1/client/verify-otp", () => {
     const after = await prismaClient.passwordResetToken.findUniqueOrThrow({
       where: { id: token.id },
     });
+
     expect(after.used).toBe(false);
   });
 
@@ -52,6 +53,7 @@ describe("POST /api/v1/client/verify-otp", () => {
 
     for (const otp of [`EXP-${fx.tag}`, `USED-${fx.tag}`, "never-issued"]) {
       const response = await verify({ otp });
+
       expect(response.status).toBe(400);
       expect(response.body.message).toBe("OTP is invalid or has expired.");
     }
@@ -59,6 +61,7 @@ describe("POST /api/v1/client/verify-otp", () => {
 
   it("returns 400 without an OTP", async () => {
     const response = await verify({});
+
     expect(response.status).toBe(400);
     expect(response.body.message).toBe("OTP is required.");
   });
