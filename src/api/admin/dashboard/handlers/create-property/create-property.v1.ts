@@ -74,12 +74,57 @@ const numberField = (value: unknown, name: string, integer: boolean) => {
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
+/** Field names the frontend form uses, mapped to the names this parser reads. */
+const FIELD_ALIASES: Record<string, string> = {
+  price: "priceAmount",
+  area: "sizeSqm",
+  features: "amenities",
+};
+
+const withAliases = (body: Record<string, unknown>) => {
+  const normalized = { ...body };
+
+  for (const [alias, field] of Object.entries(FIELD_ALIASES)) {
+    if (normalized[field] === undefined && normalized[alias] !== undefined) {
+      normalized[field] = normalized[alias];
+    }
+  }
+
+  return normalized;
+};
+
+/**
+ * Amenities may be repeated fields, a JSON array string, or display labels
+ * ("Swimming Pool"); all become enum values (SWIMMING_POOL).
+ */
+const amenityValues = (value: unknown): unknown[] =>
+  ([] as unknown[])
+    .concat(value)
+    .flatMap((item) => {
+      if (typeof item !== "string" || !item.trim().startsWith("[")) return [item];
+
+      try {
+        return ([] as unknown[]).concat(JSON.parse(item));
+      } catch {
+        throw new BadRequestError("amenities must be a list of amenities.");
+      }
+    })
+    .map((item) =>
+      typeof item === "string"
+        ? item
+            .trim()
+            .toUpperCase()
+            .replace(/[\s-]+/g, "_")
+        : item,
+    );
+
 /**
  * Validates the Add/Edit Property form. On edit (`partial`), fields that aren't sent are
  * left unchanged; a field sent blank clears it.
  */
 
-export const parsePropertyForm = (body: Record<string, unknown>, partial: boolean) => {
+export const parsePropertyForm = (rawBody: Record<string, unknown>, partial: boolean) => {
+  const body = withAliases(rawBody);
   const sent = (field: string) => body[field] !== undefined;
   const required = (field: string) => !partial || sent(field);
   const data: UpdatePropertyData = {};
@@ -131,7 +176,7 @@ export const parsePropertyForm = (body: Record<string, unknown>, partial: boolea
 
   if (sent("amenities")) {
     // A single blank value clears the list.
-    const amenities = ([] as unknown[]).concat(body.amenities).filter((a) => a !== "");
+    const amenities = amenityValues(body.amenities).filter((a) => a !== "");
     const badAmenity = amenities.find(
       (a) => !Object.values(PropertyAmenity).includes(a as PropertyAmenity),
     );

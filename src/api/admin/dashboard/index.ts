@@ -1101,16 +1101,16 @@ router.patch("/agents/:id/status", checkJwt, checkIsAdmin, updateAgentStatusHand
  *             properties:
  *               title: { type: string, example: 4 Bedroom Duplex }
  *               propertyType: { type: string, enum: [HOUSE, APARTMENT, LAND, COMMERCIAL] }
- *               priceAmount: { type: integer, description: Price in whole naira (commas allowed), example: 85000000 }
+ *               priceAmount: { type: integer, description: Price in whole naira (commas allowed). `price` is also accepted, example: 85000000 }
  *               location: { type: string, description: "Area, then city after the last comma", example: "Lekki Phase 1, Lagos" }
  *               description: { type: string }
  *               bedrooms: { type: integer, example: 4 }
  *               bathrooms: { type: integer, example: 3 }
- *               sizeSqm: { type: number, description: Floor area in square metres, example: 350 }
+ *               sizeSqm: { type: number, description: Floor area in square metres. `area` is also accepted, example: 350 }
  *               yearBuilt: { type: integer, example: 2024 }
  *               amenities:
  *                 type: array
- *                 description: Repeat the field once per amenity
+ *                 description: Repeat the field once per amenity, or send a JSON array string. Labels such as "Swimming Pool" are accepted, and `features` works as the field name.
  *                 items: { $ref: '#/components/schemas/AdminDashboardAmenity' }
  *               isPublished: { type: boolean, description: 'true for "Save & Publish", false for "Save as Draft"', default: false }
  *               coverImage: { type: string, format: binary, description: "One PNG or JPEG, max 5 MB" }
@@ -1225,7 +1225,7 @@ router.get("/properties/options", checkJwt, checkIsAdmin, getPropertyOptionsHand
  *             properties:
  *               title: { type: string }
  *               propertyType: { type: string, enum: [HOUSE, APARTMENT, LAND, COMMERCIAL] }
- *               priceAmount: { type: integer, description: Price in whole naira (commas allowed) }
+ *               priceAmount: { type: integer, description: Price in whole naira (commas allowed). `price` is also accepted }
  *               location: { type: string, example: "Lekki Phase 1, Lagos" }
  *               description: { type: string }
  *               bedrooms: { type: integer }

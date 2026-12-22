@@ -98,6 +98,37 @@ describe("createPropertyHandler (unit)", () => {
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ propertyType: type }));
   });
 
+  it("accepts the frontend's price, area and features field names", async () => {
+    const { res } = await callHandler(createPropertyHandler, {
+      body: {
+        title: "Test Property 1",
+        propertyType: "APARTMENT",
+        price: "100000000",
+        location: "Lekki Phase 1",
+        area: "350",
+        features: '["Swimming Pool","Generator","Garden","Air Conditioning","Road Access"]',
+      },
+    });
+
+    expect(res.status).toHaveBeenCalledWith(201);
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        priceAmount: BigInt(100000000),
+        sizeSqm: 350,
+        area: "Lekki Phase 1",
+        amenities: ["SWIMMING_POOL", "GENERATOR", "GARDEN", "AIR_CONDITIONING", "ROAD_ACCESS"],
+      }),
+    );
+  });
+
+  it("rejects an unknown feature label", async () => {
+    const { next } = await callHandler(createPropertyHandler, {
+      body: { ...validBody, features: '["Helipad"]' },
+    });
+
+    expect(errorStatus(next)).toBe(400);
+  });
+
   it("accepts the road access amenity", async () => {
     await callHandler(createPropertyHandler, { body: { ...validBody, amenities: "ROAD_ACCESS" } });
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ amenities: ["ROAD_ACCESS"] }));
